@@ -37,7 +37,9 @@ export const PRICING_T = {
     // The "swap listings" line went with the no-swap rule (Founder, 26 Oct
     // 2026). SubmitBody pairs an icon with each line by position.
     includes: [
-      'ไม่จำกัดจำนวนผู้เข้าชม',
+      'ไม่จำกัดจำนวนการมองเห็น',
+      'รองรับทุกประเภททรัพย์สิน',
+      'เข้าถึงผู้เช่าทั้งในและต่างประเทศ',
       'แสดงเบอร์โทรและ LINE ให้ผู้เช่าติดต่อคุณได้โดยตรง',
       'ดูสถิติผู้เข้าชมและการกดติดต่อในแดชบอร์ด',
       'แสดงสถานีรถไฟฟ้าและสถานที่สำคัญใกล้เคียงให้อัตโนมัติ',
@@ -97,6 +99,8 @@ export const PRICING_T = {
     includesTitle: 'Every package includes',
     includes: [
       'Unlimited views',
+      'Every property type welcome',
+      'Reach renters in Thailand and abroad',
       'Your phone number and LINE shown, so renters contact you directly',
       'Views and contact clicks in your dashboard',
       'Nearby train stations and landmarks added automatically',

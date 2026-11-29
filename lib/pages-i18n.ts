@@ -271,6 +271,7 @@ export const SUBMIT_T = {
 
     oneListing: '1 ประกาศ',
     recommendedBadge: 'ยอดนิยม',
+    bestValueBadge: 'คุ้มที่สุด',
     statHours: 'ทันที',
     step1TitleFull: 'สร้างประกาศ ฟรี',
     step1Desc: (n: number) => `กรอกข้อมูลห้องและอัปโหลดรูปได้ถึง ${n} รูป พร้อมวิดีโอ บันทึกเป็นฉบับร่างไว้ได้ ยังไม่ต้องจ่าย`,
@@ -378,6 +379,7 @@ export const SUBMIT_T = {
 
     oneListing: '1 listing',
     recommendedBadge: 'Most popular',
+    bestValueBadge: 'Best value',
     statHours: 'Instant',
     step1TitleFull: 'Create the listing — free',
     step1Desc: (n: number) => `Fill in the room details and upload up to ${n} photos, plus video. Save it as a draft — nothing to pay yet.`,

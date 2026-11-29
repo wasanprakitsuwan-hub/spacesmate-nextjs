@@ -62,7 +62,7 @@ const steps = (t: SubmitStrings) => [
 ]
 
 /** Icons for PRICING_T.includes, by position. */
-const INCLUDE_ICONS: IconName[] = ['eye', 'phone', 'chart', 'train', 'globe', 'search', 'shuffle', 'noFee']
+const INCLUDE_ICONS: IconName[] = ['eye', 'building', 'renters', 'phone', 'chart', 'train', 'globe', 'search', 'shuffle', 'noFee']
 
 // Cards for this page, built from the same source /pricing uses.
 //
@@ -79,11 +79,14 @@ function packagesFor(locale: Locale) {
     price: p.price,
     durationLabel: p.durationLabel,
     sub: `${t.oneListing} · ${p.durationLabel}`,
-    badge: p.id === 'standard' ? t.recommendedBadge : null,
+    // Featured card moved to Premium (Founder, 29 Nov 2026). Its badge says
+    // 'best value' because it is the lowest price per month; 'most popular'
+    // would be a claim we have no sales data for.
+    badge: p.id === 'premium' ? t.bestValueBadge : null,
     savings: p.savingsPct > 0 ? `${p.savingsPct}%` : null,
     // Only worth saying for the multi-month packages; Basic is already per month.
     perMonth: p.savingsPct > 0 ? p.perMonth.toLocaleString('en-US') : null,
-    highlight: p.id === 'standard',
+    highlight: p.id === 'premium',
     // Features are [duration, photos, video], so the icons follow that order.
     features: p.features.map((f, j) => ({ text: f, icon: (j === 0 ? 'clock' : j === 1 ? 'image' : p.allowVideo ? 'video' : 'videoOff') as IconName, muted: j === 2 && !p.allowVideo })),
   }))
