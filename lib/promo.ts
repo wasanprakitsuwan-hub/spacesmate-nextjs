@@ -37,8 +37,15 @@ export const DEFAULT_PROMO: CheckoutPromo = {
   note_en: 'Any package, once per account, until 31 Mar 2027, including when you extend after the free 3 months',
 }
 
+/** Codes this offer replaced. A row still holding one reads as the new default, off. */
+const RETIRED_CODES = ['SM299', 'SM20']
+
 export function normalisePromo(raw: unknown): CheckoutPromo {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<CheckoutPromo>
+  // Until the 20261129a SQL rewrites the row, the database still holds the old
+  // SM299 wording ("ลงประกาศแรกฟรี 1 เดือน"). Never show it next to the free
+  // 3-month offer: read it as SM2026, switched off until the Founder turns it on.
+  if (typeof r.code === 'string' && RETIRED_CODES.includes(r.code.trim().toUpperCase())) return { ...DEFAULT_PROMO }
   return {
     enabled: r.enabled === true,
     code: typeof r.code === 'string' ? r.code.trim().toUpperCase() : DEFAULT_PROMO.code,

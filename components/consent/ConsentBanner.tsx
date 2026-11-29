@@ -41,9 +41,11 @@ import { isFunnelPath } from '@/lib/funnel'
 
 export default function ConsentBanner() {
   const t = CONSENT_T[useLocale()]
-  // On the owner funnel (Facebook ad traffic) a one-line bar that sits above
-  // the sticky call to action instead of covering the hero. Same two equal
-  // choices; per-category settings stay in the footer's cookie settings link.
+  // On the owner funnel (Facebook ad traffic) a one-line strip docked at the
+  // top of the screen, with the page pushed down by its height, so it covers
+  // neither the sample cards, the form fields nor the sticky call to action at
+  // the bottom (Founder review, 29 Nov 2026). Same two equal choices;
+  // per-category settings stay in the footer's cookie settings link.
   const compact = isFunnelPath(thPath(usePathname() ?? ''))
 
   const [decided, setDecided] = useState<Consent | null | undefined>(undefined)
@@ -55,6 +57,14 @@ export default function ConsentBanner() {
     setDecided(readConsent())
     return onConsentChange(setDecided)
   }, [])
+
+  const showCompact = compact && decided === null
+  useEffect(() => {
+    if (!showCompact) return
+    const prev = document.body.style.paddingTop
+    document.body.style.paddingTop = '52px'
+    return () => { document.body.style.paddingTop = prev }
+  }, [showCompact])
 
   // undefined = not yet read from storage. Rendering nothing avoids the banner
   // flashing on every page load for visitors who decided months ago.
@@ -69,12 +79,9 @@ export default function ConsentBanner() {
     return (
       <div role="dialog" aria-modal="false" aria-label={t.dialogLabel}
         style={{
-          position: 'fixed', left: 10, right: 10, zIndex: 9999,
-          bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
-          maxWidth: 560, margin: '0 auto',
-          background: '#fff', border: '1px solid #dcd8ce', borderRadius: 10,
-          boxShadow: '0 6px 20px -10px rgba(2,64,46,0.25)',
-          padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 8,
+          position: 'fixed', left: 0, right: 0, top: 0, zIndex: 9999, height: 52, boxSizing: 'border-box',
+          background: '#fff', borderBottom: '1px solid #dcd8ce',
+          padding: '0 10px', display: 'flex', alignItems: 'center', gap: 8,
         }}>
         <p style={{ margin: 0, flex: 1, fontSize: 12, lineHeight: 1.45, color: '#231f20' }}>
           {t.compactText}{' '}

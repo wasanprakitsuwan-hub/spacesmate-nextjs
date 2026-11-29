@@ -32,16 +32,29 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
   const basic = PACKAGE_PRICE_THB.basic
   const fmt = (n: number) => n.toLocaleString('th-TH')
   const free = freeOn
+  // The discount is set on the Stripe coupon; the wording in Settings names it
+  // ("ลด 20% ..."). Discounted prices show only when that wording gives a percent.
+  const pct = promoCode ? Number(/(\d{1,2})\s*%/.exec(promoTitle)?.[1] ?? 0) : 0
+  const off = (n: number) => Math.round(n * (100 - pct) / 100)
 
-  const steps: Array<[string, string]> = [
-    ['กรอกข้อมูลห้อง', 'ประเภท ย่าน ค่าเช่า รูป'],
-    ['บันทึกฉบับร่างฟรี', 'ยังไม่ต้องจ่าย'],
-    free ? ['เผยแพร่ฟรี 3 เดือน', 'ประกาศแรก ไม่ต้องใช้โค้ด'] : ['ชำระแล้วเผยแพร่', 'ขึ้นเว็บทันทีหลังชำระ'],
-  ]
+  const steps: Array<[string, string]> = free
+    ? [
+        ['สร้างฉบับร่างฟรี', 'กรอกข้อมูลห้อง ยังไม่ต้องจ่าย'],
+        ['สมัครแล้วเผยแพร่', 'ประกาศแรกฟรี 3 เดือนแรก'],
+        promoCode
+          ? [pct ? `ลด ${pct}% ครั้งแรก` : 'ส่วนลดครั้งแรก', `ชำระครั้งแรกใช้โค้ด ${promoCode}`]
+          : ['ต่ออายุเมื่อครบ', 'เลือกแพ็กเกจเมื่อพร้อม'],
+      ]
+    : [
+        ['กรอกข้อมูลห้อง', 'ประเภท ย่าน ค่าเช่า รูป'],
+        ['บันทึกฉบับร่างฟรี', 'ยังไม่ต้องจ่าย'],
+        ['ชำระแล้วเผยแพร่', promoCode ? `โค้ด ${promoCode} ${promoTitle}` : 'ขึ้นเว็บทันทีหลังชำระ'],
+      ]
 
   const faqs: Array<[string, string]> = [
     free
-      ? ['ฟรีจริงไหม', 'จริง บัญชีที่สมัครใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด ไม่ต้องผูกบัตร นับ 3 เดือนจากวันที่เผยแพร่ 1 ประกาศต่อบัญชีและต่อเบอร์โทร ก่อนครบ 14 วันเราส่งอีเมลเตือนพร้อมยอดผู้เข้าชม ถ้าไม่ต่ออายุ ประกาศจะพักไว้ ไม่ถูกลบ และไม่มีการตัดเงิน']
+      ? ['ฟรีจริงไหม', 'จริง บัญชีที่สมัครใหม่ลงประกาศแรกฟรี 3 เดือนแรก ไม่ต้องใช้โค้ด ไม่ต้องผูกบัตร นับ 3 เดือนจากวันที่เผยแพร่ 1 ประกาศต่อบัญชีและต่อเบอร์โทร ก่อนครบ 14 วันเราส่งอีเมลเตือนพร้อมยอดผู้เข้าชม ถ้าไม่ต่ออายุ ประกาศจะพักไว้ ไม่ถูกลบ และไม่มีการตัดเงิน'
+          + (promoCode ? ` เมื่อต่ออายุหรือลงประกาศถัดไป ใช้โค้ด ${promoCode} ${promoTitle} ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี` : '')]
       : ['ราคาเท่าไหร่', `เริ่มต้น ฿${fmt(basic)} ต่อประกาศ 1 เดือน ไม่มีค่าคอมมิชชัน`],
     ['ใช้เวลานานไหม', 'ประมาณ 10 นาที กรอกไม่ครบก็บันทึกเป็นฉบับร่างไว้ก่อนได้ฟรี ข้อมูลที่กรอกถูกบันทึกในเครื่องอัตโนมัติ กลับมากรอกต่อได้'],
     ['ใครจะติดต่อมา', 'ผู้เช่าโทรหรือแอด LINE ของคุณโดยตรงจากหน้าประกาศ ไม่ผ่านคนกลาง'],
@@ -55,7 +68,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
     ['premium', 'Premium', `12 เดือน · รูป ${PACKAGE_IMAGE_LIMITS.premium} รูป + วิดีโอ`, PACKAGE_PRICE_THB.premium],
   ]
 
-  const ctaLabel = free ? 'เริ่มลงประกาศ · ฟรี 3 เดือน' : 'เริ่มลงประกาศ'
+  const ctaLabel = free ? 'เริ่มประกาศหาผู้เช่า · ฟรี 3 เดือนแรก' : 'เริ่มลงประกาศ'
 
   return (
     <div className="fbl">
@@ -127,14 +140,14 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
         <div className="fbl-wrap">
           <p className="fbl-eyebrow">สำหรับเจ้าของทรัพย์</p>
           {free
-            ? <h1 className="fbl-h1">ลงประกาศให้เช่า<br /><span>ฟรี 3 เดือน</span></h1>
+            ? <h1 className="fbl-h1">ลงประกาศให้เช่า<br /><span>ฟรี 3 เดือนแรก</span></h1>
             : <h1 className="fbl-h1">ลงประกาศให้เช่า<br /><span>เริ่มต้น ฿{fmt(basic)}</span></h1>}
           <p className="fbl-sub">
             {free
-              ? <>สมัครใหม่ ประกาศแรกขึ้นเว็บฟรี 3 เดือน ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน</>
+              ? <>สมัครใหม่ ประกาศแรกขึ้นเว็บฟรี 3 เดือนแรก ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน</>
               : <>กรอกข้อมูลห้องได้เลย ชำระแล้วประกาศขึ้นเว็บทันที ไม่มีค่าคอมมิชชัน</>}
           </p>
-          <a href={NEW} className="fbl-cta fbl-cta-light">เริ่มลงประกาศ</a>
+          <a href={NEW} className="fbl-cta fbl-cta-light">{free ? 'เริ่มประกาศหาผู้เช่า' : 'เริ่มลงประกาศ'}</a>
           <p className="fbl-trust">
             {free
               ? <>ประกาศแรกฟรี 3 เดือน · หลังจากนั้นเริ่มต้น ฿{fmt(basic)}{promoCode ? <> · โค้ด {promoCode} {promoTitle}</> : null}</>
@@ -195,7 +208,10 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
 
         <section className="fbl-sec">
           <h2 className="fbl-h2" style={{ marginBottom: 4 }}>ราคาแพ็กเกจ</h2>
-          <p style={{ margin: '0 0 14px', fontSize: 13, color: '#6b6660' }}>{free ? 'สำหรับประกาศถัดไป และต่ออายุหลังครบ 3 เดือนฟรี' : 'เลือกตอนชำระ'} · 1 การชำระ = 1 ประกาศ{promoCode ? ` · โค้ด ${promoCode} ${promoTitle} ใช้ได้ 1 ครั้งต่อบัญชี` : ''}</p>
+          <p style={{ margin: '0 0 14px', fontSize: 13, lineHeight: 1.6, color: '#6b6660' }}>
+            {free ? <><b style={{ color: '#037a64', fontWeight: 600 }}>ประกาศแรกของบัญชีใหม่ฟรี 3 เดือนแรก</b> · ราคาด้านล่างสำหรับต่ออายุและประกาศถัดไป</> : 'เลือกตอนชำระ'} · 1 การชำระ = 1 ประกาศ
+            {promoCode ? <><br /><b style={{ color: '#a65f08', fontWeight: 600 }}>โค้ด {promoCode} {promoTitle}</b> ทุกแพ็กเกจ ใช้ได้ 1 ครั้งต่อบัญชี</> : null}
+          </p>
           <div className="fbl-tiers">
             {tiers.map(([id, name, note, price]) => (
               <div className="fbl-tier" key={id}>
@@ -205,6 +221,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
                   {id === 'basic'
                     ? <i>ต่อเดือน</i>
                     : <i>ตกเดือนละ ฿{fmt(pricePerMonth(id))}</i>}
+                  {pct > 0 ? <i className="fbl-free">ใช้โค้ดเหลือ ฿{fmt(off(price))}</i> : null}
                 </div>
               </div>
             ))}
@@ -214,7 +231,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
         <div className="fbl-last">
           <b>ลองกรอกดูก่อน ยังไม่ต้องจ่าย</b>
           <p>ข้อมูลที่กรอกถูกบันทึกในเครื่องไว้ให้ สมัครสมาชิกตอนกดบันทึกเท่านั้น</p>
-          <a href={NEW} className="fbl-cta fbl-cta-solid">เริ่มลงประกาศ</a>
+          <a href={NEW} className="fbl-cta fbl-cta-solid">{free ? 'เริ่มประกาศหาผู้เช่า' : 'เริ่มลงประกาศ'}</a>
         </div>
 
         <p className="fbl-legal">

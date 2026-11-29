@@ -61,8 +61,14 @@ export function normalisePhone(raw: string | null | undefined): string | null {
   return d.length >= 9 ? d : null
 }
 
-/** For server pages that advertise the offer. Any failure reads as off. */
+/**
+ * For server pages that advertise the offer. Any failure reads as off.
+ * Vercel previews (which share the live database, where the offer stays off
+ * until launch) advertise it as on, so the Founder can review the launch pages.
+ * Display only: claiming the free slot reads getFreeListingConfig directly.
+ */
 export async function isFreeListingOn(): Promise<boolean> {
+  if (process.env.VERCEL_ENV === 'preview') return true
   try {
     const { createServerClient } = await import('@/lib/supabase')
     return (await getFreeListingConfig(createServerClient())).enabled
