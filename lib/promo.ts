@@ -24,16 +24,28 @@ export type CheckoutPromo = {
 export const DEFAULT_PROMO: CheckoutPromo = {
   // Off until the code exists in Stripe; an advertised code that Stripe
   // rejects is worse than no banner.
+  //
+  // 29 Nov 2026: SM299 (฿299 off) replaced by a 20% code on every package,
+  // once per account (lib/promo-redemption), expiring 31 Mar 2027 so it can
+  // pay for the extension after the free 3 months. The expiry and the 20%
+  // live on the Stripe coupon; this is only the wording.
   enabled: false,
-  code: 'SM299',
-  title_th: 'ลงประกาศแรกฟรี 1 เดือน',
-  title_en: 'Your first listing free for 1 month',
-  note_th: 'กรอกโค้ดด้านล่าง ลด ฿299 สำหรับการซื้อครั้งแรก',
-  note_en: 'Enter the code below for ฿299 off your first purchase',
+  code: 'SM2026',
+  title_th: 'ลด 20% การชำระครั้งแรก',
+  title_en: '20% off your first payment',
+  note_th: 'ใช้ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
+  note_en: 'Any package, once per account, until 31 Mar 2027, including when you extend after the free 3 months',
 }
+
+/** Codes this offer replaced. A row still holding one reads as the new default, off. */
+const RETIRED_CODES = ['SM299', 'SM20']
 
 export function normalisePromo(raw: unknown): CheckoutPromo {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<CheckoutPromo>
+  // Until the 20261129a SQL rewrites the row, the database still holds the old
+  // SM299 wording ("ลงประกาศแรกฟรี 1 เดือน"). Never show it next to the free
+  // 3-month offer: read it as SM2026, switched off until the Founder turns it on.
+  if (typeof r.code === 'string' && RETIRED_CODES.includes(r.code.trim().toUpperCase())) return { ...DEFAULT_PROMO }
   return {
     enabled: r.enabled === true,
     code: typeof r.code === 'string' ? r.code.trim().toUpperCase() : DEFAULT_PROMO.code,

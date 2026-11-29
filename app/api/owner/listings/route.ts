@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { buildListingSlug } from '@/lib/slug'
 import { createServerClient } from '@/lib/supabase'
-import { claimSlot, countFreeSlots, ensureWelcomeSlot, heldSlotsByListing, retireListingSlot, syncListingFromSlot } from '@/lib/slots'
+import { claimSlotDetailed, countFreeSlots, listSlots, ensureWelcomeSlot, heldSlotsByListing, retireListingSlot, syncListingFromSlot } from '@/lib/slots'
 import { requireAuth, isErr } from '@/lib/auth-guard'
 import { sendNewListingAlert, sendListingConfirmation } from '@/lib/email'
 
@@ -74,6 +74,10 @@ export async function GET(req: NextRequest) {
     // number now, counted where the slots actually live.
     await ensureWelcomeSlot(supabase, userId)
     const freeSlots = await countFreeSlots(supabase, userId)
+    // The free first listing still unused: the dashboard and /checkout say
+    // "first listing free for 3 months" instead of "you have a free slot".
+    const welcomeFree = (await listSlots(supabase, userId))
+      .some(s => s.source === 'welcome' && s.status === 'active' && !s.property_id && s.expires_at === null)
     // A draft can still hold its slot (taken down mid-term), and then it goes
     // back up without paying again.
     const held = await heldSlotsByListing(supabase, userId)
@@ -95,7 +99,7 @@ export async function GET(req: NextRequest) {
       slot_expires_at: held.get(l.id as string) ?? null,
       views_30d: statsOk ? views.get(l.id as string) ?? 0 : null,
     }))
-    return NextResponse.json({ listings, free_slots: freeSlots })
+    return NextResponse.json({ listings, free_slots: freeSlots, free_first_listing: welcomeFree })
   } catch (err: any) {
     console.error('owner GET error:', err)
     return NextResponse.json({ listings: [], free_slots: 0 })
@@ -230,12 +234,14 @@ export async function POST(req: NextRequest) {
     // draft and the slot stays free.
     let published = false
     let expiresAt: string | null = null
+    let blocked: string | undefined
     if (data?.id && fields.draft_only !== true) {
-      const slot = await claimSlot(supabase, userId, data.id as string)
-      if (slot) {
-        await syncListingFromSlot(supabase, slot)
+      const claim = await claimSlotDetailed(supabase, userId, data.id as string)
+      blocked = claim.blocked
+      if (claim.slot) {
+        await syncListingFromSlot(supabase, claim.slot)
         published = true
-        expiresAt = slot.expires_at
+        expiresAt = claim.slot.expires_at
       }
     }
 
@@ -243,6 +249,9 @@ export async function POST(req: NextRequest) {
       success: true,
       listing: { ...data, listing_status: published ? 'active' : 'draft', expires_at: expiresAt },
       published,
+      // Saved as a draft because the free listing needs the email code first
+      // (or its phone number already had one). /checkout?listing=<id> handles both.
+      ...(blocked ? { blocked } : {}),
     })
   } catch (err: any) {
     console.error('owner POST error:', err)
@@ -312,7 +321,27 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ success: true, published: true, expires_at: null })
       }
 
-      const slot = await claimSlot(supabase, userId, id)
+      const { slot, blocked } = await claimSlotDetailed(supabase, userId, id)
+      if (blocked === 'email_unverified') {
+        // Free first listing: the email code is asked for before it goes up,
+        // as it is before a first payment. /checkout shows the code panel.
+        return NextResponse.json({ error: 'email_unverified' }, { status: 403 })
+      }
+      if (blocked === 'phone_used') {
+        return NextResponse.json(
+          { error: 'phone_used', message: 'เบอร์โทรนี้เคยใช้สิทธิ์ลงประกาศฟรีแล้ว — เลือกแพ็กเกจเพื่อเผยแพร่' },
+          { status: 402 },
+        )
+      }
+      if (blocked === 'free_review') {
+        // Looks like a room that already had its free 3 months on another
+        // account (lib/free-listing-duplicates). The Founder decides; a paid
+        // package still publishes it straight away.
+        return NextResponse.json(
+          { error: 'free_review', message: 'ประกาศนี้รอทีมงานตรวจสอบสิทธิ์ลงฟรี — หรือเลือกแพ็กเกจเพื่อเผยแพร่ทันที' },
+          { status: 402 },
+        )
+      }
       if (!slot) {
         // Expected, not exceptional: they have written a listing and not yet
         // bought anywhere to put it.

@@ -41,7 +41,7 @@ export const LEGAL_T = {
     // 2568 BE is 2025 CE — a year before Space Works Co., Ltd. was incorporated
     // on 6 January 2026 (2569 BE). Corrected; the registration number 0105569001611
     // carries 569 and confirms the year.
-    termsEffective: 'มีผลบังคับใช้ตั้งแต่ 6 มกราคม 2569 | อัปเดตล่าสุด 25 มิถุนายน 2569',
+    termsEffective: 'มีผลบังคับใช้ตั้งแต่ 6 มกราคม 2569 | อัปเดตล่าสุด 29 พฤศจิกายน 2569',
     termsIntroA: 'โปรดอ่านเงื่อนไขการใช้งานนี้อย่างละเอียดก่อนใช้บริการ spacesmate.com หากคุณมีคำถาม กรุณาติดต่อ ',
     privacyIntro1a: 'บริษัท เสปซเวิร์คส จำกัด (',
     privacyIntro1b: ') ทะเบียนเลขที่ 0105569001611 ซึ่งดำเนินธุรกิจในนาม ',
@@ -67,7 +67,7 @@ export const LEGAL_T = {
     termsHeading: 'Terms of use',
     home: 'Home',
     privacyEffective: 'In effect from 10 August 2026 | last updated 26 November 2026',
-    termsEffective: 'In effect from 6 January 2026 | last updated 25 June 2026',
+    termsEffective: 'In effect from 6 January 2026 | last updated 29 November 2026',
     termsIntroA: 'Please read these terms carefully before using spacesmate.com. If you have any questions, contact ',
     privacyIntro1a: 'Space Works Co., Ltd. (',
     privacyIntro1b: '), registration no. 0105569001611, trading as ',
@@ -400,6 +400,16 @@ SpacesMate เป็นเพียงตัวกลาง ไม่ใช่�
 • ไม่มีการคืนเงินสำหรับแพ็กเกจที่ชำระแล้ว เว้นแต่ในกรณีที่กฎหมายกำหนด
 • แพ็กเกจจะเริ่มนับทันทีหลังการชำระเงินสำเร็จ
 
+ประกาศแรกฟรี 3 เดือน (บัญชีใหม่):
+• บัญชีที่สมัครตั้งแต่วันที่เปิดโปรโมชันนี้ ลงประกาศแรกได้ฟรี 3 เดือน โดยไม่ต้องใช้โค้ดและไม่ต้องชำระเงิน
+• ใช้ได้ 1 ประกาศต่อบัญชี และ 1 ครั้งต่อหมายเลขโทรศัพท์ หากพบการสมัครหลายบัญชีเพื่อรับสิทธิ์ซ้ำ บริษัทฯ ขอสงวนสิทธิ์ยกเลิกสิทธิ์ดังกล่าว
+• ระยะเวลา 3 เดือนเริ่มนับจากวันที่เผยแพร่ประกาศครั้งแรก และนับต่อเนื่องแม้จะนำประกาศลงชั่วคราว
+• เมื่อครบกำหนดโดยไม่ได้ต่ออายุ ประกาศจะหยุดแสดง (พักไว้ ไม่ถูกลบ) และไม่มีการเรียกเก็บเงินใดๆ เจ้าของสามารถต่ออายุด้วยแพ็กเกจใดก็ได้
+• บริษัทฯ จะส่งอีเมลแจ้งเตือนก่อนครบกำหนด 14 วัน
+
+โค้ดส่วนลด:
+• โค้ดส่วนลดใช้ได้ 1 ครั้งต่อบัญชี ตามเงื่อนไขและวันหมดอายุที่ระบุในโค้ดนั้น
+
 ค่าบริการบริหารจัดการ:
 • คำนวณตามสัญญาระหว่างเจ้าของทรัพย์สินและ SpacesMate
 • ชำระตามงวดที่ตกลงในสัญญา`,
@@ -489,6 +499,16 @@ You must be at least 18 years old to register.`,
 • Fees are paid in advance for the period chosen
 • No refund is given for a package already paid for, except where the law requires one
 • The package period begins as soon as payment succeeds
+
+First listing free for 3 months (new accounts):
+• Accounts registered from the start of this offer can list their first property free for 3 months, with no code and no payment
+• One listing per account and one per phone number. Where several accounts are opened to claim the offer again, the Company may withdraw it
+• The 3 months start on the day the listing is first published, and keep counting if the listing is taken down for a while
+• When the period ends without an extension, the listing stops showing (it is paused, not deleted) and nothing is charged. The owner can extend it with any package
+• The Company will email a reminder 14 days before the period ends
+
+Discount codes:
+• A discount code can be used once per account, under the terms and expiry date of that code
 
 Management fees:
 • Calculated under the contract between the property owner and SpacesMate

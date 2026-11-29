@@ -27,9 +27,9 @@ export const PRICING_T = {
     heading: 'ราคาและแพ็กเกจ',
     subhead: '1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ · ผูกกับประกาศนั้นตลอดอายุ · ยกเลิกการต่ออายุได้ทุกเมื่อ',
 
-    promoTitle: 'ลงประกาศฟรีเดือนแรก!',
+    promoTitle: 'ประกาศแรกฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
-    promoDetail: 'ขั้นตอนสุดท้าย — ลด ฿299 สำหรับการซื้อครั้งแรก (แพ็กเกจ Basic แรกจึงฟรี)',
+    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% การชำระครั้งแรก (โค้ด SM2026) ใช้ได้ 1 ครั้งต่อบัญชี',
 
     includesTitle: 'ทุกแพ็กเกจได้',
     // What every package gets. Only what is true today (26 Oct 2026); the
@@ -37,7 +37,9 @@ export const PRICING_T = {
     // The "swap listings" line went with the no-swap rule (Founder, 26 Oct
     // 2026). SubmitBody pairs an icon with each line by position.
     includes: [
-      'ไม่จำกัดจำนวนผู้เข้าชม',
+      'ไม่จำกัดจำนวนการมองเห็น',
+      'รองรับทุกประเภททรัพย์สิน',
+      'เข้าถึงผู้เช่าทั้งในและต่างประเทศ',
       'แสดงเบอร์โทรและ LINE ให้ผู้เช่าติดต่อคุณได้โดยตรง',
       'ดูสถิติผู้เข้าชมและการกดติดต่อในแดชบอร์ด',
       'แสดงสถานีรถไฟฟ้าและสถานที่สำคัญใกล้เคียงให้อัตโนมัติ',
@@ -90,13 +92,15 @@ export const PRICING_T = {
     heading: 'Pricing and packages',
     subhead: 'One package = one live listing · tied to that listing for its whole term · cancel auto-renewal whenever you like',
 
-    promoTitle: 'First month free',
+    promoTitle: 'First listing free for 3 months',
     promoUseCode: 'Use code',
-    promoDetail: 'at checkout — ฿299 off your first purchase (which makes the first Basic package free)',
+    promoDetail: 'at checkout — 20% off your first payment (code SM2026), once per account',
 
     includesTitle: 'Every package includes',
     includes: [
       'Unlimited views',
+      'Every property type welcome',
+      'Reach renters in Thailand and abroad',
       'Your phone number and LINE shown, so renters contact you directly',
       'Views and contact clicks in your dashboard',
       'Nearby train stations and landmarks added automatically',
@@ -150,7 +154,7 @@ export const PRICING_FAQ_T: Record<Locale, { q: string; a: string }[]> = {
   th: [
     {
       q: 'สมัครใหม่ลงประกาศฟรีไหม?',
-      a: 'สมัครบัญชีฟรี และช่วงที่มีโปรโมชัน ผู้ซื้อครั้งแรกใช้โค้ดส่วนลดที่แสดงในหน้าชำระเงินได้ เช่น ลงประกาศแรกฟรี 1 เดือน กรอกโค้ดในขั้น "ส่วนลด" แล้วยอดจะลดก่อนชำระ',
+      a: 'ฟรี บัญชีที่สมัครใหม่ลงประกาศแรกได้ฟรี 3 เดือน ไม่ต้องใช้โค้ด นับ 3 เดือนจากวันที่เผยแพร่ ใช้ได้ 1 ประกาศต่อบัญชีและต่อเบอร์โทร ประกาศถัดไปต้องเลือกแพ็กเกจ เมื่อครบ 3 เดือน ประกาศจะพักไว้ (ไม่ถูกลบ) และเราจะส่งอีเมลเตือนล่วงหน้า 14 วัน พร้อมยอดผู้เข้าชมและการติดต่อของประกาศนั้น กด "ต่ออายุ" แล้วเลือกแพ็กเกจใดก็ได้เพื่อให้ประกาศกลับมาแสดง',
     },
     {
       q: 'แพ็กเกจคืออะไร? ต่างจากประกาศอย่างไร?',
@@ -185,7 +189,7 @@ export const PRICING_FAQ_T: Record<Locale, { q: string; a: string }[]> = {
   en: [
     {
       q: 'Is my first listing free?',
-      a: 'The account is free, and while a promotion runs, first-time buyers can use the code shown on the checkout page, for example a free first month. Enter it in the "Discount" step and the total drops before you pay.',
+      a: 'Yes. A newly registered account lists its first property free for 3 months, with no code. The 3 months start when you publish. It is one free listing per account and per phone number; later listings need a package. When the 3 months end the listing is paused, not deleted, and we email you 14 days before with that listing\'s views and enquiries. Press "Extend" and choose any package to bring it back.',
     },
     {
       q: 'What is a package? How is it different from a listing?',

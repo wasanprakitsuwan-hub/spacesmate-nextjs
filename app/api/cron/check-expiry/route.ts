@@ -9,6 +9,10 @@
 //                              sends sendPackageExpiringAlert, marks expiry_warning_sent = true
 //   2. Expire stale listings — finds approved listings past their expires_at,
 //                              sends sendPackageExpiredAlert, sets status = 'expired'
+//   2b. Free first listing    — one email 14 days before the free 3 months end,
+//                              with the listing's views and enquiries
+//   3. Expire slots           — the listing is paused (listing_status 'expired',
+//                              kept); the owner extends it from the dashboard
 //
 // Security: protected by CRON_SECRET env var.
 // Vercel passes  Authorization: Bearer {CRON_SECRET}  automatically.
@@ -16,7 +20,8 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase'
-import { sendPackageExpiringAlert, sendPackageExpiredAlert } from '@/lib/email'
+import { sendPackageExpiringAlert, sendPackageExpiredAlert, sendFreeListingEnding } from '@/lib/email'
+import { getFreeListingConfig, FREE_LISTING_REMINDER_DAYS } from '@/lib/free-listing'
 
 export const runtime = 'nodejs'
 
@@ -129,6 +134,70 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // ── 2b. Free first listing: the one reminder, 14 days before it ends ──────
+  //
+  // Founder, 29 Nov 2026: exactly one email, with that listing's views and
+  // enquiries (phone + LINE taps). reminder_sent_at stops a second one, and is
+  // also set when the owner extends early (lib/slots extendListingSlot), so
+  // nobody who has already paid is told their free period is ending.
+  let freeReminderCount = 0
+  try {
+    const remindBy = new Date(now.getTime() + (FREE_LISTING_REMINDER_DAYS + 0.5) * 86400_000)
+    const { data: ending, error: endErr } = await supabase
+      .from('listing_slots')
+      .select('id, user_id, property_id, expires_at')
+      .eq('source', 'welcome')
+      .eq('status', 'active')
+      .not('property_id', 'is', null)
+      .is('reminder_sent_at', null)
+      .gt('expires_at', now.toISOString())
+      .lte('expires_at', remindBy.toISOString())
+
+    if (endErr) throw new Error(endErr.message)
+    const cfg = ending?.length ? await getFreeListingConfig(supabase) : null
+
+    for (const slot of ending ?? []) {
+      try {
+        const [{ data: listing }, { data: profile }] = await Promise.all([
+          supabase.from('properties').select('title_th, contact_email').eq('id', slot.property_id).maybeSingle(),
+          supabase.from('user_profiles').select('email').eq('id', slot.user_id).maybeSingle(),
+        ])
+        // Stats from the day the free term started, in Bangkok days.
+        const start = new Date(new Date(slot.expires_at).getTime() - (cfg?.days ?? 90) * 86400_000)
+        const since = new Date(start.getTime() + 7 * 3600_000).toISOString().slice(0, 10)
+        const { data: rows } = await supabase
+          .from('listing_stats_daily')
+          .select('views, line_clicks, phone_clicks')
+          .eq('property_id', slot.property_id)
+          .gte('day', since)
+        const views = (rows ?? []).reduce((n, r) => n + (r.views ?? 0), 0)
+        const enquiries = (rows ?? []).reduce((n, r) => n + (r.line_clicks ?? 0) + (r.phone_clicks ?? 0), 0)
+
+        const to = profile?.email || listing?.contact_email
+        if (to) {
+          await sendFreeListingEnding({
+            contactEmail: to,
+            listingTitle: listing?.title_th ?? null,
+            expiresAt:    slot.expires_at,
+            views,
+            enquiries,
+            extendUrl:    `${siteUrl}/checkout?extend=${encodeURIComponent(slot.property_id)}`,
+          })
+        }
+        // Marked even when no address or the email switch is off: one try only.
+        await supabase.from('listing_slots')
+          .update({ reminder_sent_at: now.toISOString() })
+          .eq('id', slot.id)
+        freeReminderCount++
+      } catch (err) {
+        errors.push(`free-reminder-${slot.id}: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    }
+  } catch (err) {
+    // Before the 20261129a migration the column does not exist. Logged, not fatal.
+    errors.push(`free-reminder: ${err instanceof Error ? err.message : String(err)}`)
+  }
+
   // ── 3. Expire slots, and take down whatever they were holding ────────────
   //
   // The slot owns the term, so this is where expiry actually happens now. Until
@@ -194,6 +263,7 @@ export async function GET(req: NextRequest) {
     ok:               true,
     ran_at:              now.toISOString(),
     warnings_sent:       warnCount,
+    free_reminders_sent: freeReminderCount,
     submissions_expired: expireCount,
     slots_expired:       slotExpireCount,
     listings_expired:    staleCount,

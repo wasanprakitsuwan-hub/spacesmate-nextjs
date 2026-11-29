@@ -87,11 +87,15 @@ const TH: Category[] = [
     faqs: [
       {
         q: 'วิธีเริ่มต้นลงประกาศทรัพย์สินบน SpacesMate?',
-        a: 'กดปุ่ม "ลงประกาศ" แล้วสมัครบัญชีฟรี (ยอมรับเงื่อนไขการใช้งานและนโยบายความเป็นส่วนตัว) → กรอกรายละเอียดและอัปโหลดรูปภาพ → บันทึก → เลือกแพ็กเกจและชำระเงินในหน้าชำระเงิน (พร้อมเพย์หรือบัตร) ถ้ามีโค้ดส่วนลดกรอกในขั้นส่วนลด ประกาศเผยแพร่ทันทีหลังชำระสำเร็จ ไม่ต้องรออนุมัติ',
+        a: 'กดปุ่ม "ลงประกาศ" แล้วสมัครบัญชีฟรี (ยอมรับเงื่อนไขการใช้งานและนโยบายความเป็นส่วนตัว) → กรอกรายละเอียดและอัปโหลดรูปภาพ → บันทึก → ถ้าเป็นประกาศแรกของบัญชีใหม่ กดเผยแพร่ฟรี 3 เดือนได้เลย ประกาศถัดไปเลือกแพ็กเกจและชำระเงินในหน้าชำระเงิน (พร้อมเพย์หรือบัตร) ถ้ามีโค้ดส่วนลดกรอกในขั้นส่วนลด ประกาศเผยแพร่ทันที ไม่ต้องรออนุมัติ',
       },
       {
         q: 'ค่าบริการลงประกาศบน SpacesMate เป็นเท่าไร?',
-        a: 'มี 3 แพ็กเกจ: Basic ฿299/เดือน (อายุ 30 วัน), Standard ฿699/3 เดือน (อายุ 90 วัน, ยอดนิยม) และ Premium ฿2,499/ปี (อายุ 365 วัน พร้อมอัปโหลดวิดีโอ) ไม่มีค่าคอมมิชชันและไม่มีค่าธรรมเนียมซ่อน',
+        a: 'บัญชีที่สมัครใหม่ลงประกาศแรกฟรี 3 เดือน ประกาศถัดไปมี 3 แพ็กเกจ: Basic ฿299/เดือน (อายุ 30 วัน), Standard ฿699/3 เดือน (อายุ 90 วัน, ยอดนิยม) และ Premium ฿2,499/ปี (อายุ 365 วัน พร้อมอัปโหลดวิดีโอ) ไม่มีค่าคอมมิชชันและไม่มีค่าธรรมเนียมซ่อน',
+      },
+      {
+        q: 'สมัครใหม่ลงประกาศแรกฟรีไหม?',
+        a: 'ฟรี 3 เดือน สำหรับบัญชีที่สมัครใหม่ ไม่ต้องใช้โค้ดและไม่ต้องผูกบัตร นับ 3 เดือนจากวันที่เผยแพร่ ใช้ได้ 1 ประกาศต่อบัญชีและต่อเบอร์โทร ก่อนครบกำหนด 14 วันเราส่งอีเมลเตือนพร้อมยอดผู้เข้าชมและการติดต่อของประกาศนั้น ถ้าไม่ต่ออายุ ประกาศจะพักไว้ ไม่ถูกลบ กด "ต่ออายุ" แล้วเลือกแพ็กเกจใดก็ได้เพื่อให้กลับมาแสดง',
       },
       {
         q: 'มีกฎหรือเงื่อนไขพิเศษสำหรับการลงประกาศหรือไม่?',
@@ -225,11 +229,15 @@ const EN: Category[] = [
     faqs: [
       {
         q: 'How do I start listing a property on SpacesMate?',
-        a: 'Press "List your property" and create a free account (accepting the Terms of Use and Privacy Policy) → enter the details and upload photos → save. → choose a package and pay at checkout (PromptPay or card), entering any promo code in the discount step; the listing goes live as soon as payment succeeds, with no approval to wait for.',
+        a: 'Press "List your property" and create a free account (accepting the Terms of Use and Privacy Policy) → enter the details and upload photos → save. → if it is the first listing on a new account, publish it free for 3 months straight away; for later listings, choose a package and pay at checkout (PromptPay or card), entering any promo code in the discount step. The listing goes live at once, with no approval to wait for.',
       },
       {
         q: 'What does listing on SpacesMate cost?',
-        a: 'There are 3 packages: Basic ฿299/month (30 days), Standard ฿699/3 months (90 days, the most popular) and Premium ฿2,499/year (365 days, with video upload). No commission and no hidden fees.',
+        a: 'A newly registered account lists its first property free for 3 months. After that there are 3 packages: Basic ฿299/month (30 days), Standard ฿699/3 months (90 days, the most popular) and Premium ฿2,499/year (365 days, with video upload). No commission and no hidden fees.',
+      },
+      {
+        q: 'Is the first listing free for new accounts?',
+        a: 'Yes, for 3 months, with no code and no card needed. The 3 months start when you publish. It is one free listing per account and per phone number. We email you 14 days before it ends with that listing\'s views and enquiries. If you do not extend, the listing is paused, not deleted. Press "Extend" and choose any package to bring it back.',
       },
       {
         q: 'Are there any special rules or conditions for listing?',

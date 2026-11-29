@@ -54,6 +54,17 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Sign-up channel, read on its own so the list still loads before the
+    // 20261129a migration adds the column.
+    const sources = new Map<string, Record<string, string>>()
+    {
+      const { data: src, error: srcErr } = await supabase
+        .from('user_profiles')
+        .select('id, signup_attribution')
+        .not('signup_attribution', 'is', null)
+      if (!srcErr) for (const r of src ?? []) sources.set(r.id as string, r.signup_attribution as Record<string, string>)
+    }
+
     const users = (profiles ?? []).map(p => {
       // Derive display name: prefer first+last, fallback to full_name
       const displayName = [p.first_name, p.last_name].filter(Boolean).join(' ') || p.full_name || null
@@ -73,6 +84,7 @@ export async function GET(req: NextRequest) {
         created_at:          p.created_at,
         updated_at:          p.updated_at,
         listings:            { total: agg.total, active: agg.active, pending: agg.pending, expired: agg.expired },
+        signup_attribution:  sources.get(p.id) ?? null,
       }
     })
 

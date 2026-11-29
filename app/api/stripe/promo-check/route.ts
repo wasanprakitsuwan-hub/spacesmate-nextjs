@@ -3,14 +3,16 @@ import { stripe } from '@/lib/stripe'
 import { PACKAGE_PRICE_THB } from '@/lib/packages'
 import { requireAuth, isErr } from '@/lib/auth-guard'
 import { findPromotionCode } from '@/lib/stripe-promo'
+import { promoUsedBy } from '@/lib/promo-redemption'
 
 /**
  * Check a promo code typed at /checkout and say what it takes off.
  *
  * The code itself lives in Stripe; this only looks it up so the page can show
- * "✓ ใช้โค้ด SM299 แล้ว ลด ฿299" before the buyer leaves for Stripe. The
+ * "✓ ใช้โค้ด SM2026 แล้ว ลด 20%" before the buyer leaves for Stripe. The
  * payment routes look it up again and attach it to the session, and Stripe
- * enforces its rules (first purchase only, expiry, redemption limits) there.
+ * enforces its rules (expiry, redemption limits) there. Once per account is
+ * ours (lib/promo-redemption): Stripe has no such rule.
  */
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req)
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
     const { code = '', package_id = 'basic', quantity = 1 } = await req.json()
     const promo = await findPromotionCode(String(code))
     if (!promo) return NextResponse.json({ ok: false, reason: 'invalid' })
+    if (await promoUsedBy(auth.id, promo.id)) return NextResponse.json({ ok: false, reason: 'used' })
 
     const unit = PACKAGE_PRICE_THB[package_id as keyof typeof PACKAGE_PRICE_THB] ?? 0
     const subtotal = unit * Math.max(1, Math.min(Math.floor(Number(quantity) || 1), 50))

@@ -97,6 +97,57 @@ export function dropClickId() {
   try { localStorage.setItem(ATTRIBUTION_KEY, JSON.stringify(a)) } catch {}
 }
 
+// ── Sign-up source ────────────────────────────────────────────────────────────
+//
+// The channel an owner arrived from, kept until they make an account
+// (components/marketing/SignupAttribution). Campaign tags and the referring
+// site's host name only: nothing that identifies the person. A later arrival
+// with tags or from another site replaces it (last non-direct touch, the GA4
+// default); a direct visit never wipes a known source.
+
+export const SIGNUP_SOURCE_KEY = 'sm_signup_src'
+
+export type SignupSource = Partial<Record<(typeof UTM_KEYS)[number], string>> & {
+  referrer?: string
+  landing?: string
+  landed_at?: string
+}
+
+export function captureSignupSource() {
+  try {
+    const qs = new URLSearchParams(window.location.search)
+    const next: SignupSource = {}
+    for (const k of UTM_KEYS) {
+      const v = qs.get(k)
+      if (v) next[k] = v.slice(0, 120)
+    }
+    let ref = ''
+    try {
+      const host = document.referrer ? new URL(document.referrer).hostname : ''
+      if (host && host !== window.location.hostname) ref = host.slice(0, 120)
+    } catch { /* no referrer */ }
+    if (ref) next.referrer = ref
+    // fbclid without tags still says "came from Facebook"; the id itself is not kept.
+    if (!next.utm_source && !ref && qs.get('fbclid')) next.referrer = 'facebook.com'
+    if (!Object.keys(next).length) return
+    next.landing = window.location.pathname.slice(0, 200)
+    next.landed_at = new Date().toISOString()
+    localStorage.setItem(SIGNUP_SOURCE_KEY, JSON.stringify(next))
+  } catch { /* storage blocked: nothing to keep */ }
+}
+
+export function readSignupSource(): SignupSource | null {
+  try {
+    const raw = localStorage.getItem(SIGNUP_SOURCE_KEY)
+    if (!raw) return null
+    const a = JSON.parse(raw) as SignupSource
+    if (a.landed_at && Date.now() - Date.parse(a.landed_at) > MAX_AGE_MS) return null
+    return a
+  } catch {
+    return null
+  }
+}
+
 // ── Listing draft kept in the browser ─────────────────────────────────────────
 //
 // Logged-out owners can fill the whole form. It is written to localStorage as

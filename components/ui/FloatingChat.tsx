@@ -10,7 +10,7 @@ export default function FloatingChat() {
       href={lineUrl(company)}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#06C755] rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 flex items-center justify-center"
+      className="sm-floating-chat fixed bottom-6 right-6 z-50 w-14 h-14 bg-[#06C755] rounded-full shadow-lg hover:shadow-xl hover:scale-110 transition-all duration-200 flex items-center justify-center"
       aria-label="Contact us on LINE · ติดต่อผ่าน LINE"
     >
       <svg viewBox="0 0 40 40" className="w-7 h-7 fill-white">

@@ -23,6 +23,8 @@ export interface UserRow {
   created_at:          string
   updated_at:          string | null
   listings:            UserListings
+  /** Where the account came from at sign-up (lib/signup-channel). Null = before 29 Nov 2026 or not yet sent. */
+  signup_attribution?: Record<string, string> | null
 }
 
 export interface DetailListing {

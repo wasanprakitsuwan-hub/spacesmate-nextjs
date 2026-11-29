@@ -6,7 +6,7 @@
 // the moment /manage and /blog got English pages. See
 // components/ui/LocaleLink and lib/routes-i18n.
 import Link from '@/components/ui/LocaleLink'
-import { MAX_IMAGES_ANY_PACKAGE, PACKAGE_PRICE_THB } from '@/lib/packages'
+import { MAX_IMAGES_ANY_PACKAGE, PACKAGE_PRICE_THB, PACKAGE_IMAGE_LIMITS, PACKAGE_ALLOWS_VIDEO, packageMonths } from '@/lib/packages'
 import { localeHref } from '@/lib/routes-i18n'
 import { SUBMIT_T, type Locale, type SubmitStrings } from '@/lib/pages-i18n'
 import { buildPlans, PRICING_T, PRICING_FAQ_T } from '@/lib/pricing-i18n'
@@ -14,6 +14,7 @@ import { FaqLd } from '@/components/seo/JsonLd'
 import Icon, { type IconName } from '@/components/ui/Icon'
 import CopyCodeButton from '@/components/marketing/CopyCodeButton'
 import { getCheckoutPromo } from '@/lib/promo-server'
+import { isFreeListingOn } from '@/lib/free-listing'
 import Sm299Banner from '@/components/sections/Sm299Banner'
 import { C, WRAP, h2Style } from '@/lib/ui'
 
@@ -61,7 +62,7 @@ const steps = (t: SubmitStrings) => [
 ]
 
 /** Icons for PRICING_T.includes, by position. */
-const INCLUDE_ICONS: IconName[] = ['eye', 'phone', 'chart', 'train', 'globe', 'search', 'shuffle', 'noFee']
+const INCLUDE_ICONS: IconName[] = ['eye', 'building', 'renters', 'phone', 'chart', 'train', 'globe', 'search', 'shuffle', 'noFee']
 
 // Cards for this page, built from the same source /pricing uses.
 //
@@ -78,11 +79,15 @@ function packagesFor(locale: Locale) {
     price: p.price,
     durationLabel: p.durationLabel,
     sub: `${t.oneListing} · ${p.durationLabel}`,
-    badge: p.id === 'standard' ? t.recommendedBadge : null,
+    // Featured card moved to Premium (Founder, 29 Nov 2026). Its badge says
+    // 'best value' because it is the lowest price per month; 'most popular'
+    // would be a claim we have no sales data for.
+    // Standard: 'most popular' pill added on the Founder's call (29 Nov 2026).
+    badge: p.id === 'premium' ? t.bestValueBadge : p.id === 'standard' ? t.popularBadge : null,
     savings: p.savingsPct > 0 ? `${p.savingsPct}%` : null,
     // Only worth saying for the multi-month packages; Basic is already per month.
     perMonth: p.savingsPct > 0 ? p.perMonth.toLocaleString('en-US') : null,
-    highlight: p.id === 'standard',
+    highlight: p.id === 'premium',
     // Features are [duration, photos, video], so the icons follow that order.
     features: p.features.map((f, j) => ({ text: f, icon: (j === 0 ? 'clock' : j === 1 ? 'image' : p.allowVideo ? 'video' : 'videoOff') as IconName, muted: j === 2 && !p.allowVideo })),
   }))
@@ -121,7 +126,38 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
   const STEPS = steps(t)
   // Shown only while the promo is switched on in Settings › การชำระเงิน, so the
   // page never advertises a code that Stripe would reject.
-  const promo = await getCheckoutPromo()
+  const [promo, freeOn] = await Promise.all([getCheckoutPromo(), isFreeListingOn()])
+  const fmtN = (n: number) => n.toLocaleString('en-US')
+  type Row = { text: string; on: boolean; isNew?: boolean }
+  const rowsFor = (months: number, photos: number, video: boolean): Row[] => [
+    { text: t.pkgShow(months), on: true },
+    { text: t.pkgPhotos(photos), on: true },
+    { text: t.pkgUnlimitedViews, on: true },
+    { text: t.pkgDirect, on: true },
+    { text: t.pkgStats, on: true },
+    { text: t.pkgVideo, on: video, isNew: true },
+  ]
+  const CARDS: Array<{ id: string; name: string; nameNote?: string; price: string; unit: string; sub: string; withCode: string | null; save?: string | null; badge: string | null; highlight: boolean; rows: Row[] }> = [
+    ...(freeOn ? [{
+      id: 'free', name: t.pkgFreeName, nameNote: t.pkgFreeFor, price: '0', unit: t.pkgFreePrice, sub: t.pkgFreeSub,
+      withCode: null, badge: null, highlight: false,
+      // The free slot is a Standard slot (lib/slots ensureWelcomeSlot), shown for 3 months.
+      rows: rowsFor(3, PACKAGE_IMAGE_LIMITS.standard, PACKAGE_ALLOWS_VIDEO.standard),
+    }] : []),
+    ...PACKAGES.map(p => {
+      const months = packageMonths(p.id)
+      return {
+        id: p.id, name: p.period, price: p.price,
+        unit: months === 1 ? t.pkgPerMonth : t.pkgPerTerm(months),
+        sub: p.perMonth ? t.pkgAvg(p.perMonth) : t.oneListing,
+        save: p.savings ? `${t.save} ${p.savings}` : null,
+        // Founder 29 Nov 2026: no per-card code price; the code box above the cards is enough.
+        withCode: null,
+        badge: p.badge, highlight: p.highlight,
+        rows: rowsFor(months, PACKAGE_IMAGE_LIMITS[p.id], PACKAGE_ALLOWS_VIDEO[p.id]),
+      }
+    }),
+  ]
   const promoTitle = locale === 'en' ? promo.title_en : promo.title_th
   const newHref = localeHref('/list-your-property/new', locale)
   const standard = PACKAGES.find(p => p.id === 'standard') ?? PACKAGES[0]
@@ -133,30 +169,28 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
       <section style={{ background: C.green, color: C.white }}>
         <div style={{ ...wrap('64px 16px'), display: 'flex', gap: 48, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: '1 1 520px', minWidth: 0 }}>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
-              <span style={{ fontSize: 14, color: ON_GREEN, display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="home" size={18} color={ON_GREEN} />{t.ownersEyebrow}</span>
-              {promo.enabled && (
-                <a href="#packages" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b25c', color: '#2b1800', borderRadius: 999, padding: '4px 12px', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
-                  <Icon name="tag" size={15} color="#2b1800" strokeWidth={1.8} />{promoTitle} · {t.useCode} {promo.code}
-                </a>
-              )}
-            </div>
-            <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(32px, 4.5vw, 46px)', lineHeight: 1.25, fontWeight: 600, color: C.white }}>
-              {t.ownersTitle}<br />{t.heroTitleB}
+            {/* Customer-first hero (Founder, 29 Nov 2026, after the FB ad page):
+                the offer is the headline and one button starts the listing.
+                Everything else is further down. */}
+            <span style={{ fontSize: 14, color: ON_GREEN, display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="home" size={18} color={ON_GREEN} />{t.ownersEyebrow}</span>
+            <h1 style={{ margin: '0 0 16px', fontSize: 'clamp(34px, 4.8vw, 50px)', lineHeight: 1.22, fontWeight: 600, color: C.white }}>
+              {t.ownersTitle}<br /><span style={{ color: freeOn ? '#f2b25c' : C.white }}>{freeOn ? t.heroFreeB : t.heroTitleB}</span>
             </h1>
-            <p style={{ margin: '0 0 24px', fontSize: 17, lineHeight: 1.75, color: ON_GREEN, maxWidth: 560 }}>{t.ownersBody}</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Link href={newHref} style={{ background: C.white, color: C.green, padding: '12px 20px', borderRadius: 6, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', fontSize: 15 }}>
-                <Icon name="plus" size={18} color={C.green} strokeWidth={1.8} />{t.ownersCta1}
-              </Link>
-              <Link href="/manage" style={{ color: C.white, border: '1px solid rgba(255,255,255,0.5)', padding: '11px 18px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', fontSize: 15 }}>
-                <Icon name="buildingPlain" size={18} color={C.white} />{t.ownersCta2}
-              </Link>
-            </div>
+            <p style={{ margin: '0 0 26px', fontSize: 17, lineHeight: 1.7, color: ON_GREEN, maxWidth: 540 }}>{freeOn ? t.heroFreeSub : t.ownersBody}</p>
+            <Link href={newHref} className="sm-lyp-cta" style={{ background: C.white, color: C.green, padding: '15px 30px', borderRadius: 6, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', fontSize: 17 }}>
+              {freeOn ? t.heroFreeCta : t.ownersCta1}
+            </Link>
+            <p style={{ margin: '14px 0 0', fontSize: 14, color: ON_GREEN }}>{freeOn ? t.heroFreeTrust : t.heroPaidTrust}</p>
+            {!freeOn && promo.enabled && (
+              <p style={{ margin: '10px 0 0', fontSize: 14, color: '#f2b25c', fontWeight: 600 }}>{promoTitle} · {t.useCode} {promo.code}</p>
+            )}
+            <p style={{ margin: '22px 0 0', fontSize: 14.5 }}>
+              <Link href="/manage" style={{ color: C.white, textDecoration: 'underline', textUnderlineOffset: 3 }}>{t.ownersCta2}</Link>
+            </p>
           </div>
 
           {/* What a published listing looks like. Placeholders in brackets, not invented data. */}
-          <div style={{ flex: '0 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="sm-lyp-sample" style={{ flex: '0 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <span style={{ fontSize: 13, color: ON_GREEN }}>{t.sampleCaption}</span>
             <article aria-hidden="true" style={{ background: C.white, color: C.ink, borderRadius: 8, overflow: 'hidden' }}>
               <img src={PHOTOS.room} alt="" style={{ width: '100%', height: 220, objectFit: 'cover', display: 'block' }} />
@@ -177,36 +211,6 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
               </div>
             </article>
           </div>
-        </div>
-      </section>
-
-      {/* stats */}
-      <section style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
-        <div style={{ ...wrap('0 16px'), display: 'flex', flexWrap: 'wrap' }}>
-          {STATS.map(s => (
-            <div key={s.label} style={{ flex: '1 1 260px', display: 'flex', gap: 14, alignItems: 'center', padding: '22px 20px 22px 0' }}>
-              <Icon name={s.icon} size={28} color={C.teal} />
-              <span>
-                <span style={{ display: 'block', fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 600, color: C.green, lineHeight: 1.3 }}>{s.num}</span>
-                <span style={{ display: 'block', fontSize: 14, color: C.muted }}>{s.label}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── 2. Why ── */}
-      <section style={wrap('64px 16px 24px')}>
-        <h2 style={{ ...h2Style(28), margin: '0 0 6px' }}>{t.whyHeadingA} SpacesMate {t.whyHeadingB}</h2>
-        <p style={{ margin: '0 0 26px', color: C.muted, fontSize: 15 }}>{t.whySub}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-          {WHY.map(w => (
-            <div key={w.title} style={{ flex: '1 1 250px', display: 'flex', flexDirection: 'column', gap: 10, padding: 24, background: C.white, border: `1px solid ${C.line}`, borderRadius: 8 }}>
-              <span style={{ width: 48, height: 48, borderRadius: 8, background: C.tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={w.icon} size={24} color={C.green} /></span>
-              <h3 style={{ fontWeight: 600, fontSize: 17, color: C.green, margin: 0, lineHeight: 1.4 }}>{w.title}</h3>
-              <p style={{ fontSize: 14.5, color: C.muted, lineHeight: 1.75, margin: 0 }}>{w.desc}</p>
-            </div>
-          ))}
         </div>
       </section>
 
@@ -281,6 +285,36 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         </ol>
       </section>
 
+      {/* stats */}
+      <section style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
+        <div style={{ ...wrap('0 16px'), display: 'flex', flexWrap: 'wrap' }}>
+          {STATS.map(s => (
+            <div key={s.label} style={{ flex: '1 1 260px', display: 'flex', gap: 14, alignItems: 'center', padding: '22px 20px 22px 0' }}>
+              <Icon name={s.icon} size={28} color={C.teal} />
+              <span>
+                <span style={{ display: 'block', fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 600, color: C.green, lineHeight: 1.3 }}>{s.num}</span>
+                <span style={{ display: 'block', fontSize: 14, color: C.muted }}>{s.label}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 2. Why ── */}
+      <section style={wrap('64px 16px 24px')}>
+        <h2 style={{ ...h2Style(28), margin: '0 0 6px' }}>{t.whyHeadingA} SpacesMate {t.whyHeadingB}</h2>
+        <p style={{ margin: '0 0 26px', color: C.muted, fontSize: 15 }}>{t.whySub}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+          {WHY.map(w => (
+            <div key={w.title} style={{ flex: '1 1 250px', display: 'flex', flexDirection: 'column', gap: 10, padding: 24, background: C.white, border: `1px solid ${C.line}`, borderRadius: 8 }}>
+              <span style={{ width: 48, height: 48, borderRadius: 8, background: C.tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={w.icon} size={24} color={C.green} /></span>
+              <h3 style={{ fontWeight: 600, fontSize: 17, color: C.green, margin: 0, lineHeight: 1.4 }}>{w.title}</h3>
+              <p style={{ fontSize: 14.5, color: C.muted, lineHeight: 1.75, margin: 0 }}>{w.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* ── 4. Packages ── */}
       {/* id: /pricing redirects here (next.config.js). */}
       <section id="packages" style={{ background: C.white, borderTop: `1px solid ${C.line}`, scrollMarginTop: 80 }}>
@@ -293,6 +327,16 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
             {t.note2Full(MAX_IMAGES_ANY_PACKAGE)}
             <br />{t.note2TailA}<strong style={{ color: C.green, fontWeight: 600 }}>{t.note2Strong}</strong>{t.note2TailB}
           </p>
+
+          {freeOn && (
+            <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', background: C.green, color: C.white, borderRadius: 8, padding: '22px 26px', marginBottom: 16 }}>
+              <span style={{ width: 56, height: 56, borderRadius: '50%', background: C.white, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="gift" size={28} color={C.green} strokeWidth={1.8} /></span>
+              <span style={{ flex: '1 1 320px', minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>{t.freeFirstTitle}</span>
+                <span style={{ display: 'block', fontSize: 15, marginTop: 2, color: ON_GREEN }}>{t.freeFirstSub}</span>
+              </span>
+            </div>
+          )}
 
           {promo.enabled && (
             <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', background: C.amber, color: C.white, borderRadius: 8, padding: '22px 26px', marginBottom: 24 }}>
@@ -308,32 +352,49 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch' }}>
-            {PACKAGES.map(pkg => (
-              <div key={pkg.id} style={{ flex: '1 1 280px', border: pkg.highlight ? `2px solid ${C.teal}` : `1px solid ${C.line}`, borderRadius: 8, padding: pkg.highlight ? 23 : 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 style={{ fontWeight: 600, color: C.green, margin: 0, fontSize: 16 }}>{pkg.period}</h3>
-                  {pkg.badge && <span style={{ fontSize: 12, fontWeight: 600, background: C.teal, color: C.white, borderRadius: 4, padding: '2px 8px' }}>{pkg.badge}</span>}
-                </span>
-                <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 36, fontWeight: 600, color: C.ink, lineHeight: 1.1 }}>{pkg.price}</span>
-                  <span style={{ color: C.muted }}>{t.baht}</span>
-                  {pkg.savings && <span style={{ fontSize: 12, fontWeight: 600, color: C.green, background: C.tint, borderRadius: 4, padding: '2px 8px' }}>{t.save} {pkg.savings}</span>}
-                </span>
-                <span style={{ fontSize: 13.5, color: C.muted }}>
-                  {pkg.sub}
-                  {pkg.perMonth && <> · {pt.avgPrefix} <span style={{ color: C.amber, fontWeight: 500 }}>{pkg.perMonth} {pt.avgSuffix}</span></>}
-                </span>
-                <ul style={{ listStyle: 'none', margin: 0, padding: '12px 0 0', borderTop: `1px solid ${C.line2}`, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14.5 }}>
-                  {pkg.features.map(f => (
-                    <li key={f.text} style={{ display: 'flex', gap: 8, alignItems: 'center', color: f.muted ? C.muted : C.ink }}>
-                      <Icon name={f.icon} size={18} color={f.muted ? C.muted : C.teal} />{f.text}
+          {/* Comparison cards (Founder, 29 Nov 2026, after a competitor's
+              layout): price block, divider, the same rows on every card, a
+              feature a package lacks struck through. Free leads while the
+              free first listing is on. */}
+          <div className="sm-pkg-grid">
+            {CARDS.map(c => (
+              <div key={c.id} className="sm-pkg" style={{ border: c.highlight ? `2px solid ${C.teal}` : `1px solid ${C.line}` }}>
+                {c.badge && <span className="sm-pkg-badge">{c.badge}</span>}
+                <div className="sm-pkg-head" style={{ padding: '26px 22px 20px', borderBottom: `1px solid ${C.line}` }}>
+                  <h3 style={{ margin: 0, fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 600, color: C.teal }}>
+                    {c.name}{c.nameNote && <span style={{ fontFamily: 'inherit', fontSize: 13, fontWeight: 400, color: C.muted, marginLeft: 6 }}>{c.nameNote}</span>}
+                    {c.save && <span style={{ marginLeft: 8, fontFamily: 'Prompt, sans-serif', fontSize: 12, fontWeight: 600, color: C.green, background: C.tint, borderRadius: 4, padding: '2px 8px', verticalAlign: 4 }}>{c.save}</span>}
+                  </h3>
+                  <p style={{ margin: '14px 0 0', display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 36, fontWeight: 700, color: C.ink, lineHeight: 1 }}>฿{c.price}</span>
+                    <span style={{ fontSize: 13.5, color: C.muted, whiteSpace: 'nowrap' }}>{c.unit}</span>
+                  </p>
+                  <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.5, color: C.muted, minHeight: 20 }}>{c.sub}</p>
+                  {c.withCode && <p style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: C.amber }}>{c.withCode}</p>}
+                </div>
+                <ul style={{ listStyle: 'none', margin: 0, padding: '18px 22px 24px', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14.5 }}>
+                  {c.rows.map(r => (
+                    <li key={r.text} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: r.on ? C.ink : C.muted }}>
+                      <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: '50%', background: r.on ? C.teal : '#d6d3cc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
+                        <Icon name="check" size={13} color={C.white} strokeWidth={2.4} />
+                      </span>
+                      <span style={{ textDecoration: r.on ? 'none' : 'line-through', lineHeight: 1.45 }}>
+                        {r.text}
+                        {r.isNew && r.on && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, color: C.white, background: C.amber, borderRadius: 4, padding: '1px 6px', verticalAlign: 2 }}>{t.pkgNew}</span>}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
+          <style>{`
+            .sm-pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding-top: 14px; }
+            .sm-pkg { position: relative; background: #fff; border-radius: 14px; display: flex; flex-direction: column; }
+            .sm-pkg-head { min-height: 0; }
+            @media (min-width: 760px) { .sm-pkg-head { min-height: 190px; box-sizing: border-box; } }
+            .sm-pkg-badge { position: absolute; top: -14px; right: 16px; background: ${C.amber}; color: #fff; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 5px 14px; }
+          `}</style>
 
           {/* What every package gets. The cards above carry only what differs
               (duration, price, photos, video), so this list is not repeated
@@ -379,8 +440,8 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         </div>
       </section>
 
-      {/* ── 6. Closing: the SM299 banner while the promo is on, otherwise text + photo ── */}
-      {promo.enabled ? <Sm299Banner locale={locale} placement="page" /> : (
+      {/* ── 6. Closing: the owner offer banner while the free listing or the promo is on, otherwise text + photo ── */}
+      {promo.enabled || freeOn ? <Sm299Banner locale={locale} placement="page" /> : (
       <section style={wrap('0 16px 72px')}>
         <div style={{ background: C.green, borderRadius: 8, overflow: 'hidden', display: 'flex', flexWrap: 'wrap', alignItems: 'stretch' }}>
           <div style={{ flex: '1 1 440px', minWidth: 0, padding: '44px 40px', display: 'flex', flexDirection: 'column', gap: 14, color: C.white, justifyContent: 'center', boxSizing: 'border-box' }}>
@@ -394,6 +455,24 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         </div>
       </section>
       )}
+
+      {/* Phones: the start button stays in reach while reading the details. */}
+      <style>{`
+        .sm-lyp-bar { display: none; }
+        @media (max-width: 720px) {
+          .sm-lyp-sample { display: none !important; }
+          .sm-lyp-cta { display: flex !important; width: 100%; box-sizing: border-box; }
+          .sm-lyp-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.97); border-top: 1px solid ${C.line}; }
+          .sm-lyp-pad { height: 76px; }
+          .sm-floating-chat { bottom: 92px !important; }
+        }
+      `}</style>
+      <div className="sm-lyp-pad" />
+      <div className="sm-lyp-bar">
+        <Link href={newHref} style={{ display: 'block', textAlign: 'center', background: C.teal, color: C.white, padding: '13px 16px', borderRadius: 6, fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>
+          {freeOn ? t.heroFreeCta : t.ownersCta1}
+        </Link>
+      </div>
     </div>
   )
 }

@@ -74,6 +74,8 @@ function Checkout({ locale }: { locale: Locale }) {
   const [target, setTarget]   = useState<OwnerListing | null>(null)
   const [targetMissing, setTargetMissing] = useState(false)
   const [freeSlots, setFreeSlots] = useState(0)
+  /** The free slot on offer is the account's free first listing (3 months, lib/free-listing). */
+  const [freeFirst, setFreeFirst] = useState(false)
   /** Listings that can be published, for the picker when no listing was named. */
   const [drafts, setDrafts]   = useState<OwnerListing[] | null>(null)
   const [busy, setBusy]       = useState(false)
@@ -105,6 +107,7 @@ function Checkout({ locale }: { locale: Locale }) {
       setTarget(found)
       setTargetMissing(!found)
       setFreeSlots(d.free_slots ?? 0)
+      setFreeFirst(d.free_first_listing === true)
     })()
   }, [locale, router, sp, targetId])
 
@@ -141,7 +144,7 @@ function Checkout({ locale }: { locale: Locale }) {
         trackEvent('promo_applied', { code: d.code, package_id: pkg })
       } else {
         setApplied(null)
-        setCodeMsg(d.reason === 'minimum' ? t.codeMinimum : d.reason === 'invalid' ? t.codeInvalid : t.codeError)
+        setCodeMsg(d.reason === 'minimum' ? t.codeMinimum : d.reason === 'used' ? t.codeUsed : d.reason === 'invalid' ? t.codeInvalid : t.codeError)
       }
     } catch {
       setCodeMsg(t.codeError)
@@ -176,12 +179,18 @@ function Checkout({ locale }: { locale: Locale }) {
       body: JSON.stringify({ id: target.id, publish: true }),
     })
     const d = await r.json().catch(() => ({}))
+    // The free first listing asks for the email code first, as a first payment does.
+    if (r.status === 403 && d?.error === 'email_unverified') { setAfterCode('publish'); setNeedCode(true); setBusy(false); return }
+    if (d?.error === 'phone_used') { setFreeSlots(0); setError(t.phoneUsed); setBusy(false); return }
+    if (d?.error === 'free_review') { setFreeSlots(0); setError(t.freeReview); setBusy(false); return }
     if (!r.ok) { setError(d?.message || t.publishFailed); setBusy(false); return }
-    trackEvent('listing_published', { source: 'checkout_free_slot' })
+    trackEvent('listing_published', { source: freeFirst ? 'checkout_free_first' : 'checkout_free_slot' })
     router.push(localeHref('/owner-dashboard', locale))
   }
 
   const [needCode, setNeedCode] = useState(false)
+  /** What to carry on with once the email code is in. */
+  const [afterCode, setAfterCode] = useState<'pay' | 'publish'>('pay')
 
   async function pay() {
     if (!token) return
@@ -207,7 +216,10 @@ function Checkout({ locale }: { locale: Locale }) {
       // First payment from an account whose email is not proven yet
       // (lib/email-verify): ask for the code here, then carry on paying.
       if (res.status === 403 && json.error === 'email_unverified') {
-        setNeedCode(true); setBusy(false); return
+        setAfterCode('pay'); setNeedCode(true); setBusy(false); return
+      }
+      if (res.status === 409 && json.error === 'promo_used') {
+        setApplied(null); setCodeMsg(t.codeUsed); setBusy(false); return
       }
       if (!res.ok || !json.url) throw new Error(json.error === 'promo_inactive' ? t.promoInactive : json.error || t.checkoutFailed)
       window.location.href = json.url
@@ -236,7 +248,7 @@ function Checkout({ locale }: { locale: Locale }) {
       {needCode && (
         <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(35,31,32,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <div style={{ width: '100%', maxWidth: 440 }}>
-            <EmailCodePanel locale={locale} onVerified={() => { setNeedCode(false); void pay() }} />
+            <EmailCodePanel locale={locale} onVerified={() => { setNeedCode(false); void (afterCode === 'publish' ? publishWithFreeSlot() : pay()) }} />
           </div>
         </div>
       )}
@@ -283,9 +295,9 @@ function Checkout({ locale }: { locale: Locale }) {
             {/* A free slot already in the account: no payment needed to publish. */}
             {mode === 'publish' && target && freeSlots > 0 && (
               <div style={{ ...card, background: C.tint, borderColor: '#cfe4dc' }}>
-                <p style={{ fontSize: 14.5, color: C.green, margin: '0 0 12px' }}>{t.haveFreeSlot(freeSlots)}</p>
+                <p style={{ fontSize: 14.5, color: C.green, margin: '0 0 12px' }}>{freeFirst ? t.haveFreeFirst : t.haveFreeSlot(freeSlots)}</p>
                 <button onClick={publishWithFreeSlot} disabled={busy} className="sm-btn-primary" style={{ ...btnStyle('primary'), opacity: busy ? 0.6 : 1 }}>
-                  {t.publishFree}
+                  {freeFirst ? t.publishFreeFirst : t.publishFree}
                 </button>
               </div>
             )}

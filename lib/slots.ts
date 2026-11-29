@@ -1,5 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PACKAGE_DAYS } from '@/lib/stripe'
+import { getFreeListingConfig, normalisePhone } from '@/lib/free-listing'
+import { isOwnerVerified } from '@/lib/email-verify'
+import { findFreeDuplicate, photoHashes, spotOf, type Spot } from '@/lib/free-listing-duplicates'
+import { sendFreeDuplicateAlert } from '@/lib/email'
 
 /**
  * Listing slots — the right to display one listing publicly, for a period.
@@ -98,6 +102,18 @@ export async function countFreeSlots(
   return (await listSlots(supabase, userId)).filter(s => isLive(s) && !s.property_id).length
 }
 
+/** Why a publish found no slot it could use, when it was not simply "none". */
+export type ClaimBlock =
+  /** The free first listing waits for the email code (lib/email-verify). */
+  | 'email_unverified'
+  /** Another account already had its free listing with this phone number. */
+  | 'phone_used'
+  /**
+   * The listing looks like one that already had a free term on another account
+   * (lib/free-listing-duplicates). Held for the Founder to approve or reject.
+   */
+  | 'free_review'
+
 /**
  * Put a listing into a free slot.
  *
@@ -113,6 +129,15 @@ export async function claimSlot(
   userId: string,
   propertyId: string,
 ): Promise<Slot | null> {
+  return (await claimSlotDetailed(supabase, userId, propertyId)).slot
+}
+
+/** claimSlot, plus the reason when only the free first listing was left and it could not be used. */
+export async function claimSlotDetailed(
+  supabase: SupabaseClient,
+  userId: string,
+  propertyId: string,
+): Promise<{ slot: Slot | null; blocked?: ClaimBlock }> {
   // Already in a slot? Publishing twice should be harmless, not double-charged.
   // This is also what re-publishing after a take-down hits: the slot stayed
   // bound, so the listing goes back up on it with the days that are left.
@@ -126,11 +151,69 @@ export async function claimSlot(
     .eq('property_id', propertyId)
     .eq('status', 'active')
     .maybeSingle()
-  if (existing && isLive(existing as Slot)) return existing as Slot
+  if (existing && isLive(existing as Slot)) return { slot: existing as Slot }
 
   await ensureWelcomeSlot(supabase, userId)
   const free = await findFreeSlot(supabase, userId)
-  if (!free) return null
+  if (!free) return { slot: null }
+
+  // The free first listing (lib/free-listing) has two conditions a paid slot
+  // does not: a proven email, and a phone number no other account has used
+  // for its free listing. findFreeSlot hands out paid slots first, so these
+  // only bite when the free one is all that is left.
+  let welcomePhone: string | null = null
+  let fingerprint: { hashes: string[]; spot: Spot | null } | null = null
+  const isWelcome = free.source === 'welcome' && free.expires_at === null
+  if (isWelcome) {
+    if (!(await isOwnerVerified(userId))) return { slot: null, blocked: 'email_unverified' }
+    const [{ data: listing }, { data: profile }] = await Promise.all([
+      supabase.from('properties').select('contact_phone').eq('id', propertyId).maybeSingle(),
+      supabase.from('user_profiles').select('phone').eq('id', userId).maybeSingle(),
+    ])
+    welcomePhone = normalisePhone(listing?.contact_phone) ?? normalisePhone(profile?.phone)
+    if (welcomePhone) {
+      const { data: taken } = await supabase
+        .from('listing_slots')
+        .select('id')
+        .eq('source', 'welcome')
+        .eq('welcome_phone', welcomePhone)
+        .neq('user_id', userId)
+        .limit(1)
+      if (taken?.length) return { slot: null, blocked: 'phone_used' }
+    }
+
+    // Same room back under a new account? Only once the offer is launched: the
+    // columns this reads come with the migration that switches it on.
+    if ((await getFreeListingConfig(supabase)).enabled) {
+      const { data: full } = await supabase
+        .from('properties')
+        .select('title_th, images, property_name_id, lat, lng, floor, area_sqm, free_review')
+        .eq('id', propertyId)
+        .maybeSingle()
+      const review = (full as { free_review?: string | null } | null)?.free_review ?? null
+      if (review === 'pending' || review === 'rejected') return { slot: null, blocked: 'free_review' }
+      if (review === 'approved') {
+        // The Founder looked and said yes. Record it so the next copy still matches.
+        fingerprint = { hashes: await photoHashes(full?.images), spot: spotOf(full) }
+      } else {
+        const dup = await findFreeDuplicate(supabase, userId, full)
+        if (dup.reason) {
+          await supabase
+            .from('properties')
+            .update({ free_review: 'pending', free_review_reason: dup.reason, free_review_match: dup.matchPropertyId })
+            .eq('id', propertyId)
+          await sendFreeDuplicateAlert({
+            propertyId,
+            title: (full as { title_th?: string } | null)?.title_th ?? '',
+            reason: dup.reason,
+            matchPropertyId: dup.matchPropertyId,
+          }).catch(() => {})
+          return { slot: null, blocked: 'free_review' }
+        }
+        fingerprint = { hashes: dup.hashes, spot: dup.spot }
+      }
+    }
+  }
 
   const { data, error } = await supabase
     .from('listing_slots')
@@ -142,60 +225,76 @@ export async function claimSlot(
 
   if (error) {
     console.error('[slots] claimSlot failed —', error.message)
-    return null
+    return { slot: null }
   }
   const claimed = (data as Slot) ?? null
 
-  // The welcome slot's 30 days start on first publish, not on sign-up: an
-  // owner who registers and takes a week to write the listing keeps the full
-  // term. After that it behaves like any paid slot: bound to this listing,
-  // and unpublishing does not pause or restart the days.
+  // The free term starts on first publish, not on sign-up: an owner who
+  // registers and takes a week to write the listing keeps the full 3 months.
+  // After that it behaves like any paid slot: bound to this listing, and
+  // unpublishing does not pause or restart the days.
   if (claimed && claimed.source === 'welcome' && claimed.expires_at === null) {
+    const cfg = await getFreeListingConfig(supabase)
+    // A welcome slot handed out in Oct 2026, before this offer, keeps the 30
+    // days it was given then.
+    const createdAt = (data as { created_at?: string }).created_at
+    const legacy = !cfg.since || (createdAt && new Date(createdAt) < new Date(cfg.since))
     const expires = new Date()
-    expires.setDate(expires.getDate() + (PACKAGE_DAYS.basic ?? 30))
-    const { data: dated } = await supabase
+    expires.setDate(expires.getDate() + (legacy ? (PACKAGE_DAYS.basic ?? 30) : cfg.days))
+    const { data: dated, error: dateErr } = await supabase
       .from('listing_slots')
-      .update({ expires_at: expires.toISOString(), updated_at: new Date().toISOString() })
+      .update({
+        expires_at: expires.toISOString(),
+        updated_at: new Date().toISOString(),
+        // The column comes with the same migration that switches the offer on.
+        ...(cfg.enabled ? { welcome_phone: welcomePhone } : {}),
+        ...(cfg.enabled && fingerprint
+          ? { welcome_photo_hashes: fingerprint.hashes, welcome_spot: fingerprint.spot }
+          : {}),
+      })
       .eq('id', claimed.id)
       .is('expires_at', null)
       .select(SLOT_COLUMNS)
       .maybeSingle()
-    return (dated as Slot) ?? { ...claimed, expires_at: expires.toISOString() }
+    if (dateErr) {
+      // 23505: another account took this phone number a moment ago. Give the
+      // slot back undated so nothing is lost, and say why.
+      await supabase.from('listing_slots')
+        .update({ property_id: null, updated_at: new Date().toISOString() })
+        .eq('id', claimed.id)
+      if (dateErr.code === '23505') return { slot: null, blocked: 'phone_used' }
+      console.error('[slots] dating the free slot failed —', dateErr.message)
+      return { slot: null }
+    }
+    return { slot: (dated as Slot) ?? { ...claimed, expires_at: expires.toISOString() } }
   }
-  return claimed
+  return { slot: claimed }
 }
 
 /**
- * Accounts created on or after this date get one free Basic slot. Older
- * accounts do not — the Founder's decision was new accounts only.
- */
-export const WELCOME_SLOT_SINCE = '2026-10-24T00:00:00+07:00'
-
-/**
- * Off since 25 Oct 2026 (Founder: "switch to sm299 code for now"). The first
- * month free is now the typed promo code at /checkout (lib/promo), and both at
- * once would give a new owner two free months. Slots already granted are kept.
- * Set back to true to restore the automatic free slot.
- */
-export const WELCOME_SLOT_ENABLED = false
-
-/**
- * Give a new owner their one free Basic slot, if they have not had it yet.
+ * Give a new owner their one free listing slot, if they have not had it yet.
+ *
+ * Accounts created on or after the launch date in site_settings
+ * 'free_first_listing' qualify (lib/free-listing); older accounts do not —
+ * the Founder's decision was new accounts only. The slot is package_type
+ * 'standard' because that is the 3-month package, so the dashboard and admin
+ * label it with the right length.
  *
  * Granted lazily — the first time their slots are counted or a listing is
  * published — rather than in the sign-up trigger, so email and Google sign-ups
  * are covered by the same code and nothing in auth has to change.
  *
  * The slot is created undated (expires_at NULL) and dated on first publish;
- * see claimSlot. Once used, expired or cancelled it is never granted again:
- * the check is "ever had one", not "has one now". The partial unique index in
- * the 20261024b migration makes that hold under concurrent requests too.
+ * see claimSlotDetailed. Once used, expired or cancelled it is never granted
+ * again: the check is "ever had one", not "has one now". The partial unique
+ * index in the 20261024b migration makes that hold under concurrent requests.
  */
 export async function ensureWelcomeSlot(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<void> {
-  if (!WELCOME_SLOT_ENABLED) return
+  const cfg = await getFreeListingConfig(supabase)
+  if (!cfg.enabled || !cfg.since) return
   const { data: had } = await supabase
     .from('listing_slots')
     .select('id')
@@ -210,11 +309,11 @@ export async function ensureWelcomeSlot(
     .eq('id', userId)
     .maybeSingle()
   if (!profile || profile.role !== 'landlord') return
-  if (new Date(profile.created_at as string) < new Date(WELCOME_SLOT_SINCE)) return
+  if (new Date(profile.created_at as string) < new Date(cfg.since)) return
 
   const { error } = await supabase.from('listing_slots').insert({
     user_id: userId,
-    package_type: 'basic',
+    package_type: 'standard',
     status: 'active',
     expires_at: null,
     source: 'welcome',
@@ -311,6 +410,16 @@ export async function extendListingSlot(
   if (error || !extended) {
     console.error('[slots] extendListingSlot failed —', error?.message)
     return null
+  }
+
+  // Extended before the free 3 months ran out: they have paid, so the "free
+  // period ends in 14 days" email would be wrong. A separate write, so a
+  // missing column (migration not run) can never fail a paid extension.
+  if (held.source === 'welcome') {
+    await supabase.from('listing_slots')
+      .update({ reminder_sent_at: new Date().toISOString() })
+      .eq('id', held.id)
+      .is('reminder_sent_at', null)
   }
 
   // The purchase's own row has done its job as the idempotency record.

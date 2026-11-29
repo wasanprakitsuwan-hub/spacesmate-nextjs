@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@/lib/supabase'
 import { C, RADIUS, btnStyle } from '@/lib/ui'
 import { PageHead, Stat, Pill, card, input, th, td, Loading } from '@/components/admin/ui'
+import { CHANNEL_LABEL_TH, deriveChannel, type SignupChannel } from '@/lib/signup-channel'
 import { type UserRow, type CallerRole, ROLE_STYLE, PACKAGE_STYLE, fmtDate, timeAgo, getToken } from '@/components/admin/users-shared'
 
 // Full-width list. Each row opens the user's own page (/dashboard/users/[id]),
@@ -64,6 +65,16 @@ export default function UsersPage() {
   const adminCount     = users.filter(u => u.role === 'admin' || u.role === 'super_admin').length
   const suspendedCount = users.filter(u => u.status === 'suspended').length
 
+  // New owners per sign-up channel, last 30 days (Founder, 29 Nov 2026).
+  const since30 = Date.now() - 30 * 86400_000
+  const channelCounts = new Map<SignupChannel, number>()
+  for (const u of users) {
+    if (u.role !== 'landlord' || !u.signup_attribution || new Date(u.created_at).getTime() < since30) continue
+    const ch = (u.signup_attribution.channel as SignupChannel) || deriveChannel(u.signup_attribution)
+    channelCounts.set(ch, (channelCounts.get(ch) ?? 0) + 1)
+  }
+  const channelRows = Array.from(channelCounts.entries()).sort((a, b) => b[1] - a[1])
+
   const roleTabs = callerRole === 'super_admin'
     ? [{ key: 'all', label: 'ทั้งหมด' }, { key: 'landlord', label: 'เจ้าของ' }, { key: 'admin', label: 'Admin' }, { key: 'super_admin', label: 'Super Admin' }]
     : [{ key: 'all', label: 'ทั้งหมด' }, { key: 'landlord', label: 'เจ้าของ' }]
@@ -85,6 +96,15 @@ export default function UsersPage() {
           ? <Stat value={suspendedCount} label="บัญชีถูกระงับ" />
           : <Stat value={adminCount} label="ผู้ดูแลระบบ" />}
       </div>
+
+      {channelRows.length > 0 && (
+        <div style={{ ...card, padding: '12px 16px', marginBottom: 16, fontSize: 13.5, color: C.ink, display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <span style={{ color: C.muted }}>เจ้าของใหม่ 30 วันล่าสุด มาจาก</span>
+          {channelRows.map(([ch, n]) => (
+            <span key={ch}><strong style={{ fontWeight: 600, color: C.green }}>{n}</strong> {CHANNEL_LABEL_TH[ch] ?? ch}</span>
+          ))}
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="ค้นหาชื่อ อีเมล หรือเบอร์โทร"
@@ -108,7 +128,7 @@ export default function UsersPage() {
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>{['ผู้ใช้', 'เบอร์โทร', 'บทบาท', 'แพ็กเกจ', 'ประกาศ', 'สถานะ', 'สมัครเมื่อ', ''].map(h => <th key={h} style={th}>{h}</th>)}</tr>
+                <tr>{['ผู้ใช้', 'เบอร์โทร', 'บทบาท', 'แพ็กเกจ', 'ประกาศ', 'สถานะ', 'ที่มา', 'สมัครเมื่อ', ''].map(h => <th key={h} style={th}>{h}</th>)}</tr>
               </thead>
               <tbody>
                 {filtered.map(u => {
@@ -130,6 +150,14 @@ export default function UsersPage() {
                         {u.listings.active > 0 && <span style={{ color: C.muted, fontSize: 12.5 }}> · เผยแพร่ {u.listings.active}</span>}
                       </td>
                       <td style={td}>{suspended ? <Pill tone="red">ถูกระงับ</Pill> : <Pill tone="green">ปกติ</Pill>}</td>
+                      <td style={{ ...td, whiteSpace: 'nowrap', fontSize: 12.5 }}>
+                        {u.signup_attribution ? (
+                          <>
+                            <span style={{ color: C.ink }}>{CHANNEL_LABEL_TH[(u.signup_attribution.channel as SignupChannel) || deriveChannel(u.signup_attribution)] ?? u.signup_attribution.channel}</span>
+                            {u.signup_attribution.utm_campaign && <div style={{ fontSize: 12, color: C.faint }}>{u.signup_attribution.utm_campaign}</div>}
+                          </>
+                        ) : <span style={{ color: C.faint }}>—</span>}
+                      </td>
                       <td style={{ ...td, whiteSpace: 'nowrap', color: C.muted, fontSize: 12.5 }}>
                         {fmtDate(u.created_at)}<div style={{ fontSize: 12, color: C.faint }}>{timeAgo(u.created_at)}</div>
                       </td>
