@@ -11,8 +11,11 @@
 //                              sends sendPackageExpiredAlert, sets status = 'expired'
 //   2b. Free first listing    — one email 14 days before the free 3 months end,
 //                              with the listing's views and enquiries
+//   2c. Paid listings         — "ends in 7 days" email for one-time packages
+//                              (auto-renew skipped: the card renews it)
 //   3. Expire slots           — the listing is paused (listing_status 'expired',
-//                              kept); the owner extends it from the dashboard
+//                              kept) and the owner gets one "paused, extend"
+//                              email; they extend it from the dashboard
 //
 // Security: protected by CRON_SECRET env var.
 // Vercel passes  Authorization: Bearer {CRON_SECRET}  automatically.
@@ -22,6 +25,32 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase'
 import { sendPackageExpiringAlert, sendPackageExpiredAlert, sendFreeListingEnding } from '@/lib/email'
 import { getFreeListingConfig, FREE_LISTING_REMINDER_DAYS } from '@/lib/free-listing'
+import { stripe } from '@/lib/stripe'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+/** Where an owner's emails go: the account address, else the listing's contact address. */
+async function ownerContact(supabase: SupabaseClient, userId: string | null, propertyId: string) {
+  const [{ data: listing }, { data: profile }] = await Promise.all([
+    supabase.from('properties').select('title_th, contact_email, contact_name').eq('id', propertyId).maybeSingle(),
+    userId ? supabase.from('user_profiles').select('email').eq('id', userId).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  return {
+    to: (profile as { email?: string } | null)?.email || listing?.contact_email || null,
+    name: listing?.contact_name ?? null,
+    title: listing?.title_th ?? null,
+  }
+}
+
+/** True while a Stripe subscription will renew by itself. Any doubt reads as false. */
+async function autoRenewing(subscriptionId: string | null): Promise<boolean> {
+  if (!subscriptionId) return false
+  try {
+    const sub = await stripe.subscriptions.retrieve(subscriptionId)
+    return ['active', 'trialing', 'past_due'].includes(sub.status) && !sub.cancel_at_period_end
+  } catch {
+    return false
+  }
+}
 
 export const runtime = 'nodejs'
 
@@ -198,6 +227,57 @@ export async function GET(req: NextRequest) {
     errors.push(`free-reminder: ${err instanceof Error ? err.message : String(err)}`)
   }
 
+  // ── 2c. Paid listings: "your package ends in 7 days" ─────────────────────
+  //
+  // Founder, 29 Nov 2026: paid listings get a reminder too, with a nudge to
+  // switch to auto-renew or pay for the year once. The free listing is left
+  // out (it has its own 14-day email), and so are slots on a live auto-renew
+  // subscription: the card renews them and Stripe sends its own notices.
+  // expiry_warned_at (20261129c) stops a repeat for the same end date; an
+  // extension moves expires_at, so the next end date is warned again.
+  let paidWarnCount = 0
+  try {
+    const { data: soon, error: soonErr } = await supabase
+      .from('listing_slots')
+      .select('id, user_id, property_id, package_type, expires_at, stripe_subscription_id, source, expiry_warned_at')
+      .eq('status', 'active')
+      .not('property_id', 'is', null)
+      .gte('expires_at', warnFrom.toISOString())
+      .lte('expires_at', warnTo.toISOString())
+    if (soonErr) throw new Error(soonErr.message)
+
+    for (const slot of soon ?? []) {
+      if (slot.source === 'welcome') continue
+      const warnedFor = slot.expiry_warned_at ? new Date(slot.expiry_warned_at).getTime() : null
+      if (warnedFor !== null && new Date(slot.expires_at).getTime() - warnedFor < 9 * 86400_000) continue
+      try {
+        if (await autoRenewing(slot.stripe_subscription_id)) continue
+        const who = await ownerContact(supabase, slot.user_id, slot.property_id)
+        if (who.to) {
+          await sendPackageExpiringAlert({
+            contactEmail: who.to,
+            contactName:  who.name,
+            packageType:  slot.package_type ?? null,
+            expiresAt:    slot.expires_at,
+            listingTitle: who.title,
+            renewUrl:     `${siteUrl}/checkout?extend=${encodeURIComponent(slot.property_id)}`,
+            planTip:      true,
+          })
+        }
+        // Marked even with no address or the email switch off: one try per end date.
+        await supabase.from('listing_slots')
+          .update({ expiry_warned_at: now.toISOString() })
+          .eq('id', slot.id)
+        paidWarnCount++
+      } catch (err) {
+        errors.push(`paid-warn-${slot.id}: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    }
+  } catch (err) {
+    // Before the 20261129c migration the column does not exist. Logged, not fatal.
+    errors.push(`paid-warn: ${err instanceof Error ? err.message : String(err)}`)
+  }
+
   // ── 3. Expire slots, and take down whatever they were holding ────────────
   //
   // The slot owns the term, so this is where expiry actually happens now. Until
@@ -208,7 +288,7 @@ export async function GET(req: NextRequest) {
   try {
     const { data: deadSlots } = await supabase
       .from('listing_slots')
-      .select('id, property_id')
+      .select('id, user_id, property_id, package_type, expires_at, stripe_subscription_id, source')
       .eq('status', 'active')
       .lt('expires_at', now.toISOString())   // NULL never matches — never-expiring slots are safe
 
@@ -229,6 +309,29 @@ export async function GET(req: NextRequest) {
         await supabase.from('properties')
           .update({ listing_status: 'expired' })
           .eq('id', slot.property_id)
+
+        // One "paused, extend it" email, free and paid alike. The slot is
+        // expired above, so tomorrow's run never finds it again.
+        try {
+          // A subscription still renewing is mid-renewal (the paid invoice
+          // re-extends the slot); telling that owner "paused" would be wrong.
+          const who = await autoRenewing(slot.stripe_subscription_id)
+            ? { to: null, name: null, title: null }
+            : await ownerContact(supabase, slot.user_id, slot.property_id)
+          if (who.to) {
+            await sendPackageExpiredAlert({
+              contactEmail: who.to,
+              contactName:  who.name,
+              packageType:  slot.source === 'welcome' ? 'free' : (slot.package_type ?? null),
+              expiresAt:    slot.expires_at,
+              listingTitle: who.title,
+              renewUrl:     `${siteUrl}/checkout?extend=${encodeURIComponent(slot.property_id)}`,
+              planTip:      true,
+            })
+          }
+        } catch (err) {
+          errors.push(`paused-email-${slot.id}: ${err instanceof Error ? err.message : String(err)}`)
+        }
       }
       slotExpireCount++
     }
@@ -264,6 +367,7 @@ export async function GET(req: NextRequest) {
     ran_at:              now.toISOString(),
     warnings_sent:       warnCount,
     free_reminders_sent: freeReminderCount,
+    paid_warnings_sent:  paidWarnCount,
     submissions_expired: expireCount,
     slots_expired:       slotExpireCount,
     listings_expired:    staleCount,
