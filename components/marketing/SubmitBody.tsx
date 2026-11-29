@@ -127,8 +127,6 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
   // Shown only while the promo is switched on in Settings › การชำระเงิน, so the
   // page never advertises a code that Stripe would reject.
   const [promo, freeOn] = await Promise.all([getCheckoutPromo(), isFreeListingOn()])
-  // Discount shown under each paid price, from the advertised wording ("ลด 20% ...").
-  const promoPct = promo.enabled ? Number(/(\d{1,2})\s*%/.exec(locale === 'en' ? promo.title_en : promo.title_th)?.[1] ?? 0) : 0
   const fmtN = (n: number) => n.toLocaleString('en-US')
   type Row = { text: string; on: boolean; isNew?: boolean }
   const rowsFor = (months: number, photos: number, video: boolean): Row[] => [
@@ -153,7 +151,8 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         unit: months === 1 ? t.pkgPerMonth : t.pkgPerTerm(months),
         sub: p.perMonth ? t.pkgAvg(p.perMonth) : t.oneListing,
         save: p.savings ? `${t.save} ${p.savings}` : null,
-        withCode: promoPct > 0 ? t.pkgWithCode(promo.code, fmtN(Math.round(PACKAGE_PRICE_THB[p.id] * (100 - promoPct) / 100))) : null,
+        // Founder 29 Nov 2026: no per-card code price; the code box above the cards is enough.
+        withCode: null,
         badge: p.badge, highlight: p.highlight,
         rows: rowsFor(months, PACKAGE_IMAGE_LIMITS[p.id], PACKAGE_ALLOWS_VIDEO[p.id]),
       }

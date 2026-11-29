@@ -221,7 +221,6 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
                   {id === 'basic'
                     ? <i>ต่อเดือน</i>
                     : <i>ตกเดือนละ ฿{fmt(pricePerMonth(id))}</i>}
-                  {pct > 0 ? <i className="fbl-free">ใช้โค้ดเหลือ ฿{fmt(off(price))}</i> : null}
                 </div>
               </div>
             ))}
