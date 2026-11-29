@@ -272,6 +272,7 @@ export const SUBMIT_T = {
     oneListing: '1 ประกาศ',
     recommendedBadge: 'ยอดนิยม',
     bestValueBadge: 'คุ้มที่สุด',
+    popularBadge: 'แพ็กเกจยอดนิยม',
     // Package cards, comparison style (Founder, 29 Nov 2026)
     pkgFreeName: 'Free',
     pkgFreeFor: '(บัญชีใหม่)',
@@ -401,6 +402,7 @@ export const SUBMIT_T = {
     oneListing: '1 listing',
     recommendedBadge: 'Most popular',
     bestValueBadge: 'Best value',
+    popularBadge: 'Most popular',
     // Package cards, comparison style (Founder, 29 Nov 2026)
     pkgFreeName: 'Free',
     pkgFreeFor: '(new accounts)',
