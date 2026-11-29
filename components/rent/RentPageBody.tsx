@@ -28,7 +28,7 @@ const T = {
     nearby: 'ทำเลใกล้เคียง',
     ownerTitle: 'มีทรัพย์สินในย่านนี้?',
     ownerBody: 'ลงประกาศหรือฝากบริหารกับ SpacesMate เข้าถึงผู้เช่าที่กำลังมองหาในย่านนี้',
-    listCta: 'ลงประกาศ ฿299',
+    listCta: 'เริ่มประกาศหาผู้เช่า',
     manageCta: 'ฝากบริหาร A–Z',
   },
   en: {
@@ -48,7 +48,7 @@ const T = {
     nearby: 'Nearby places',
     ownerTitle: 'Own a property here?',
     ownerBody: 'List or manage your property with SpacesMate and reach renters looking in this area.',
-    listCta: 'List your property ฿299',
+    listCta: 'Free listing',
     manageCta: 'Full management A–Z',
   },
 } as const
