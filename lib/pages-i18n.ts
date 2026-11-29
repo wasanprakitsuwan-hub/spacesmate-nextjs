@@ -305,6 +305,11 @@ export const SUBMIT_T = {
     ownersTitle: 'ลงประกาศปล่อยเช่า',
     ownersBody: 'ให้ผู้เช่าที่กำลังมองหาจริงๆ เจอห้องของคุณ สร้างประกาศเองง่ายๆ ใน 3 ขั้นตอน บัญชีใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด',
     ownersCta1: 'เริ่มลงประกาศเลย',
+    heroFreeB: 'ประกาศแรกฟรี 3 เดือน',
+    heroFreeSub: 'สมัครใหม่ กรอกข้อมูลห้องใน 10 นาที ประกาศขึ้นเว็บทันที ให้ผู้เช่าที่กำลังหาห้องติดต่อคุณโดยตรง',
+    heroFreeCta: 'เริ่มประกาศหาผู้เช่า',
+    heroFreeTrust: 'ไม่ต้องใช้โค้ด · ไม่ต้องผูกบัตร · ไม่มีค่าคอมมิชชัน',
+    heroPaidTrust: 'เผยแพร่ทันทีหลังชำระ · ไม่มีค่าคอมมิชชัน',
     ownersCta2: 'อยากให้เราดูแลทั้งอาคาร',
 
     whyHeadingA: 'ลงประกาศกับ',
@@ -413,6 +418,11 @@ export const SUBMIT_T = {
     ownersTitle: 'List your property to let',
     ownersBody: 'Let renters who are actually looking find your room. Create the listing yourself in three simple steps. New accounts list their first property free for 3 months, no code needed.',
     ownersCta1: 'Start listing',
+    heroFreeB: 'First listing free for 3 months',
+    heroFreeSub: 'New accounts fill in the room details in about 10 minutes and go live straight away, so renters who are searching contact you directly.',
+    heroFreeCta: 'Free listing',
+    heroFreeTrust: 'No code · No card · No commission',
+    heroPaidTrust: 'Live as soon as you pay · No commission',
     ownersCta2: 'Have us manage the whole building',
 
     whyHeadingA: 'Why list with',

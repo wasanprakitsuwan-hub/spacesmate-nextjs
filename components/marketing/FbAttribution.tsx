@@ -16,7 +16,7 @@ export default function FbAttribution() {
     const qs = new URLSearchParams(window.location.search)
     const carry = new URLSearchParams()
     for (const k of PASS) { const v = qs.get(k); if (v) carry.set(k, v) }
-    if ([...carry.keys()].length) {
+    if (carry.toString()) {
       document.querySelectorAll<HTMLAnchorElement>('a[href^="/list-your-property/new"]').forEach(a => {
         const u = new URL(a.getAttribute('href') || '', window.location.origin)
         carry.forEach((v, k) => { if (!u.searchParams.has(k)) u.searchParams.set(k, v) })

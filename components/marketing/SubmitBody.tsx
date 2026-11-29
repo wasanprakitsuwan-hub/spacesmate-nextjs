@@ -137,35 +137,28 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
       <section style={{ background: C.green, color: C.white }}>
         <div style={{ ...wrap('64px 16px'), display: 'flex', gap: 48, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ flex: '1 1 520px', minWidth: 0 }}>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
-              <span style={{ fontSize: 14, color: ON_GREEN, display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="home" size={18} color={ON_GREEN} />{t.ownersEyebrow}</span>
-              {freeOn && (
-                <a href="#packages" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b25c', color: '#2b1800', borderRadius: 999, padding: '4px 12px', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
-                  <Icon name="gift" size={15} color="#2b1800" strokeWidth={1.8} />{t.freeFirstPill}
-                </a>
-              )}
-              {!freeOn && promo.enabled && (
-                <a href="#packages" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b25c', color: '#2b1800', borderRadius: 999, padding: '4px 12px', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
-                  <Icon name="tag" size={15} color="#2b1800" strokeWidth={1.8} />{promoTitle} · {t.useCode} {promo.code}
-                </a>
-              )}
-            </div>
-            <h1 style={{ margin: '0 0 18px', fontSize: 'clamp(32px, 4.5vw, 46px)', lineHeight: 1.25, fontWeight: 600, color: C.white }}>
-              {t.ownersTitle}<br />{t.heroTitleB}
+            {/* Customer-first hero (Founder, 29 Nov 2026, after the FB ad page):
+                the offer is the headline and one button starts the listing.
+                Everything else is further down. */}
+            <span style={{ fontSize: 14, color: ON_GREEN, display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}><Icon name="home" size={18} color={ON_GREEN} />{t.ownersEyebrow}</span>
+            <h1 style={{ margin: '0 0 16px', fontSize: 'clamp(34px, 4.8vw, 50px)', lineHeight: 1.22, fontWeight: 600, color: C.white }}>
+              {t.ownersTitle}<br /><span style={{ color: freeOn ? '#f2b25c' : C.white }}>{freeOn ? t.heroFreeB : t.heroTitleB}</span>
             </h1>
-            <p style={{ margin: '0 0 24px', fontSize: 17, lineHeight: 1.75, color: ON_GREEN, maxWidth: 560 }}>{t.ownersBody}</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Link href={newHref} style={{ background: C.white, color: C.green, padding: '12px 20px', borderRadius: 6, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', fontSize: 15 }}>
-                <Icon name="plus" size={18} color={C.green} strokeWidth={1.8} />{t.ownersCta1}
-              </Link>
-              <Link href="/manage" style={{ color: C.white, border: '1px solid rgba(255,255,255,0.5)', padding: '11px 18px', borderRadius: 6, display: 'inline-flex', alignItems: 'center', gap: 8, textDecoration: 'none', fontSize: 15 }}>
-                <Icon name="buildingPlain" size={18} color={C.white} />{t.ownersCta2}
-              </Link>
-            </div>
+            <p style={{ margin: '0 0 26px', fontSize: 17, lineHeight: 1.7, color: ON_GREEN, maxWidth: 540 }}>{freeOn ? t.heroFreeSub : t.ownersBody}</p>
+            <Link href={newHref} className="sm-lyp-cta" style={{ background: C.white, color: C.green, padding: '15px 30px', borderRadius: 6, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', fontSize: 17 }}>
+              {freeOn ? t.heroFreeCta : t.ownersCta1}
+            </Link>
+            <p style={{ margin: '14px 0 0', fontSize: 14, color: ON_GREEN }}>{freeOn ? t.heroFreeTrust : t.heroPaidTrust}</p>
+            {!freeOn && promo.enabled && (
+              <p style={{ margin: '10px 0 0', fontSize: 14, color: '#f2b25c', fontWeight: 600 }}>{promoTitle} · {t.useCode} {promo.code}</p>
+            )}
+            <p style={{ margin: '22px 0 0', fontSize: 14.5 }}>
+              <Link href="/manage" style={{ color: C.white, textDecoration: 'underline', textUnderlineOffset: 3 }}>{t.ownersCta2}</Link>
+            </p>
           </div>
 
           {/* What a published listing looks like. Placeholders in brackets, not invented data. */}
-          <div style={{ flex: '0 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="sm-lyp-sample" style={{ flex: '0 1 400px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <span style={{ fontSize: 13, color: ON_GREEN }}>{t.sampleCaption}</span>
             <article aria-hidden="true" style={{ background: C.white, color: C.ink, borderRadius: 8, overflow: 'hidden' }}>
               <img src={PHOTOS.room} alt="" style={{ width: '100%', height: 220, objectFit: 'cover', display: 'block' }} />
@@ -186,36 +179,6 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
               </div>
             </article>
           </div>
-        </div>
-      </section>
-
-      {/* stats */}
-      <section style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
-        <div style={{ ...wrap('0 16px'), display: 'flex', flexWrap: 'wrap' }}>
-          {STATS.map(s => (
-            <div key={s.label} style={{ flex: '1 1 260px', display: 'flex', gap: 14, alignItems: 'center', padding: '22px 20px 22px 0' }}>
-              <Icon name={s.icon} size={28} color={C.teal} />
-              <span>
-                <span style={{ display: 'block', fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 600, color: C.green, lineHeight: 1.3 }}>{s.num}</span>
-                <span style={{ display: 'block', fontSize: 14, color: C.muted }}>{s.label}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── 2. Why ── */}
-      <section style={wrap('64px 16px 24px')}>
-        <h2 style={{ ...h2Style(28), margin: '0 0 6px' }}>{t.whyHeadingA} SpacesMate {t.whyHeadingB}</h2>
-        <p style={{ margin: '0 0 26px', color: C.muted, fontSize: 15 }}>{t.whySub}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-          {WHY.map(w => (
-            <div key={w.title} style={{ flex: '1 1 250px', display: 'flex', flexDirection: 'column', gap: 10, padding: 24, background: C.white, border: `1px solid ${C.line}`, borderRadius: 8 }}>
-              <span style={{ width: 48, height: 48, borderRadius: 8, background: C.tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={w.icon} size={24} color={C.green} /></span>
-              <h3 style={{ fontWeight: 600, fontSize: 17, color: C.green, margin: 0, lineHeight: 1.4 }}>{w.title}</h3>
-              <p style={{ fontSize: 14.5, color: C.muted, lineHeight: 1.75, margin: 0 }}>{w.desc}</p>
-            </div>
-          ))}
         </div>
       </section>
 
@@ -288,6 +251,36 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* stats */}
+      <section style={{ background: C.white, borderBottom: `1px solid ${C.line}` }}>
+        <div style={{ ...wrap('0 16px'), display: 'flex', flexWrap: 'wrap' }}>
+          {STATS.map(s => (
+            <div key={s.label} style={{ flex: '1 1 260px', display: 'flex', gap: 14, alignItems: 'center', padding: '22px 20px 22px 0' }}>
+              <Icon name={s.icon} size={28} color={C.teal} />
+              <span>
+                <span style={{ display: 'block', fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 600, color: C.green, lineHeight: 1.3 }}>{s.num}</span>
+                <span style={{ display: 'block', fontSize: 14, color: C.muted }}>{s.label}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 2. Why ── */}
+      <section style={wrap('64px 16px 24px')}>
+        <h2 style={{ ...h2Style(28), margin: '0 0 6px' }}>{t.whyHeadingA} SpacesMate {t.whyHeadingB}</h2>
+        <p style={{ margin: '0 0 26px', color: C.muted, fontSize: 15 }}>{t.whySub}</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+          {WHY.map(w => (
+            <div key={w.title} style={{ flex: '1 1 250px', display: 'flex', flexDirection: 'column', gap: 10, padding: 24, background: C.white, border: `1px solid ${C.line}`, borderRadius: 8 }}>
+              <span style={{ width: 48, height: 48, borderRadius: 8, background: C.tint, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={w.icon} size={24} color={C.green} /></span>
+              <h3 style={{ fontWeight: 600, fontSize: 17, color: C.green, margin: 0, lineHeight: 1.4 }}>{w.title}</h3>
+              <p style={{ fontSize: 14.5, color: C.muted, lineHeight: 1.75, margin: 0 }}>{w.desc}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* ── 4. Packages ── */}
@@ -413,6 +406,24 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         </div>
       </section>
       )}
+
+      {/* Phones: the start button stays in reach while reading the details. */}
+      <style>{`
+        .sm-lyp-bar { display: none; }
+        @media (max-width: 720px) {
+          .sm-lyp-sample { display: none !important; }
+          .sm-lyp-cta { display: flex !important; width: 100%; box-sizing: border-box; }
+          .sm-lyp-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,0.97); border-top: 1px solid ${C.line}; }
+          .sm-lyp-pad { height: 76px; }
+          .sm-floating-chat { bottom: 92px !important; }
+        }
+      `}</style>
+      <div className="sm-lyp-pad" />
+      <div className="sm-lyp-bar">
+        <Link href={newHref} style={{ display: 'block', textAlign: 'center', background: C.teal, color: C.white, padding: '13px 16px', borderRadius: 6, fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>
+          {freeOn ? t.heroFreeCta : t.ownersCta1}
+        </Link>
+      </div>
     </div>
   )
 }
