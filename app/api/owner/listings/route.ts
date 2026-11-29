@@ -333,6 +333,15 @@ export async function PATCH(req: NextRequest) {
           { status: 402 },
         )
       }
+      if (blocked === 'free_review') {
+        // Looks like a room that already had its free 3 months on another
+        // account (lib/free-listing-duplicates). The Founder decides; a paid
+        // package still publishes it straight away.
+        return NextResponse.json(
+          { error: 'free_review', message: 'ประกาศนี้รอทีมงานตรวจสอบสิทธิ์ลงฟรี — หรือเลือกแพ็กเกจเพื่อเผยแพร่ทันที' },
+          { status: 402 },
+        )
+      }
       if (!slot) {
         // Expected, not exceptional: they have written a listing and not yet
         // bought anywhere to put it.

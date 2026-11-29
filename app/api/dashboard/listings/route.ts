@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { slugify } from '@/lib/slug'
 import { createServerClient } from '@/lib/supabase'
 import { requireAdmin, isErr } from '@/lib/auth-guard'
+import { claimSlotDetailed, syncListingFromSlot } from '@/lib/slots'
 
 // ── GET — fetch all properties from Supabase ─────────────────────────────────
 /**
@@ -189,6 +190,26 @@ export async function PATCH(req: NextRequest) {
     if (!id) return NextResponse.json({ error: 'id required' }, { status: 400 })
 
     const supabase = createServerClient()
+
+    // Founder's decision on a free listing held by the duplicate check
+    // (lib/free-listing-duplicates). Approve gives it the owner's free 3 months
+    // and puts it live; reject leaves it a draft the owner can still pay for.
+    if (fields.free_review_decision === 'approved' || fields.free_review_decision === 'rejected') {
+      const decision = fields.free_review_decision as 'approved' | 'rejected'
+      const { data: row, error: rowErr } = await supabase
+        .from('properties').select('landlord_id, listing_status, free_review').eq('id', id).single()
+      if (rowErr) throw rowErr
+      const { error: setErr } = await supabase
+        .from('properties').update({ free_review: decision, updated_at: new Date().toISOString() }).eq('id', id)
+      if (setErr) throw setErr
+      if (decision === 'rejected' || row?.listing_status === 'active') {
+        return NextResponse.json({ success: true, published: row?.listing_status === 'active' })
+      }
+      const { slot, blocked } = await claimSlotDetailed(supabase, row.landlord_id, id)
+      if (!slot) return NextResponse.json({ success: true, published: false, blocked: blocked ?? 'no_slot' })
+      await syncListingFromSlot(supabase, slot)
+      return NextResponse.json({ success: true, published: true })
+    }
 
     const ALLOWED = [
       'slug',

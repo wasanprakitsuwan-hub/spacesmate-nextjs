@@ -600,9 +600,9 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
       return
     }
     if (!res.ok) {
-      if (json?.error === 'phone_used') {
-        trackEvent('listing_publish_blocked', { reason: 'phone_used', source: 'publish_button' })
-        setPublishError(t.phoneUsed)
+      if (json?.error === 'phone_used' || json?.error === 'free_review') {
+        trackEvent('listing_publish_blocked', { reason: json.error, source: 'publish_button' })
+        setPublishError(json.error === 'phone_used' ? t.phoneUsed : t.freeReview)
         setPublishing(null)
         await load()
         return

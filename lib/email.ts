@@ -196,6 +196,42 @@ export async function sendNewListingAlert(data: ListingEmailData): Promise<void>
   )
 }
 
+// ── 1b. Founder alert — free listing held for a duplicate check ──────────────
+// lib/free-listing-duplicates: the listing looks like one that already had its
+// free 3 months on another account. Approve or reject in Admin › จัดการประกาศ.
+
+export async function sendFreeDuplicateAlert(data: {
+  propertyId: string
+  title: string
+  reason: 'photos' | 'room'
+  matchPropertyId: string | null
+}): Promise<void> {
+  const why = data.reason === 'photos'
+    ? 'รูปภาพตรงกับประกาศที่เคยได้สิทธิ์ฟรีจากบัญชีอื่น'
+    : 'อาคาร ชั้น และขนาดห้องตรงกับประกาศที่เคยได้สิทธิ์ฟรีจากบัญชีอื่น'
+  const html = layout(`
+  <div style="background:#02402e;padding:28px 32px 22px">
+    <p style="color:#d97f11;font-size:11px;font-weight:700;margin:0 0 8px;text-transform:uppercase;letter-spacing:1.5px">SpacesMate · Admin Alert</p>
+    <h1 style="color:#fff;font-size:21px;font-weight:700;margin:0;line-height:1.3">ประกาศฟรีรอตรวจสอบ</h1>
+  </div>
+  <div style="padding:28px 32px 0">
+    <table style="width:100%;border-collapse:collapse">
+      ${tableRow('ชื่อประกาศ', `<strong style="color:#02402e">${escHtml(data.title) || '—'}</strong>`)}
+      ${tableRow('เหตุผล', why)}
+      ${tableRow('ประกาศนี้', data.propertyId)}
+      ${tableRow('ประกาศที่ตรงกัน', data.matchPropertyId || 'ถูกลบไปแล้ว')}
+    </table>
+    <p style="font-size:13.5px;color:#475569;margin:18px 0 0">เจ้าของยังเผยแพร่ด้วยแพ็กเกจที่ชำระเงินได้ตามปกติ</p>
+  </div>
+  <div style="padding:24px 32px 28px;text-align:center">
+    <a href="https://spacesmate.com/dashboard/listings"
+       style="display:inline-block;background:#02402e;color:#fff;font-size:14px;font-weight:700;padding:13px 30px;border-radius:10px;text-decoration:none">
+      อนุมัติหรือไม่อนุมัติใน Admin
+    </a>
+  </div>`)
+  await sendEmail(await getAlertEmails('listing'), `ประกาศฟรีรอตรวจสอบ: ${data.title || 'ไม่ระบุชื่อ'}`, html)
+}
+
 // ── 2. Submitter confirmation — listing is now live ───────────────────────────
 
 export async function sendListingConfirmation(data: ListingEmailData): Promise<void> {

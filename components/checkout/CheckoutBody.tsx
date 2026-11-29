@@ -182,6 +182,7 @@ function Checkout({ locale }: { locale: Locale }) {
     // The free first listing asks for the email code first, as a first payment does.
     if (r.status === 403 && d?.error === 'email_unverified') { setAfterCode('publish'); setNeedCode(true); setBusy(false); return }
     if (d?.error === 'phone_used') { setFreeSlots(0); setError(t.phoneUsed); setBusy(false); return }
+    if (d?.error === 'free_review') { setFreeSlots(0); setError(t.freeReview); setBusy(false); return }
     if (!r.ok) { setError(d?.message || t.publishFailed); setBusy(false); return }
     trackEvent('listing_published', { source: freeFirst ? 'checkout_free_first' : 'checkout_free_slot' })
     router.push(localeHref('/owner-dashboard', locale))

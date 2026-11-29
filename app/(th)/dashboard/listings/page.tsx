@@ -33,6 +33,10 @@ interface RoomTypeRow {
 
 interface DbListing {
   id: string
+  /** Free-listing duplicate check (lib/free-listing-duplicates). */
+  free_review?: 'pending' | 'approved' | 'rejected' | null
+  free_review_reason?: 'photos' | 'room' | null
+  free_review_match?: string | null
   slug: string
   title_th: string
   title_en: string | null
@@ -1221,6 +1225,24 @@ function PublishedTab({ refreshKey, statusFilter, onStatusFilter, counts, onCoun
     setToggling(prev => { const s = new Set(prev); s.delete(id); return s })
   }
 
+  const [reviewing, setReviewing] = useState<string | null>(null)
+  const [reviewNote, setReviewNote] = useState('')
+  async function decideFree(id: string, decision: 'approved' | 'rejected') {
+    setReviewing(id); setReviewNote('')
+    const { data: { session: rSess } } = await createBrowserClient().auth.getSession()
+    const res = await fetch('/api/dashboard/listings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${rSess?.access_token}` },
+      body: JSON.stringify({ id, free_review_decision: decision }),
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) setReviewNote('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')
+    else if (decision === 'approved' && !json.published) setReviewNote('อนุมัติแล้ว แต่ยังเผยแพร่ไม่ได้ เจ้าของไม่มีสิทธิ์ลงฟรีเหลือ (อาจใช้ไปกับประกาศอื่นแล้ว)')
+    setReviewing(null)
+    await loadDb()
+  }
+  const pendingFree = dbListings.filter(p => p.free_review === 'pending')
+
   const allTypes = Array.from(new Set(dbListings.map(p => p.property_type)))
   const now = Date.now()
   const matchesSearch = (p: DbListing) => {
@@ -1248,6 +1270,35 @@ function PublishedTab({ refreshKey, statusFilter, onStatusFilter, counts, onCoun
   return (
     <div>
       {editTarget && <EditDrawer listing={editTarget} onClose={() => setEditTarget(null)} onSaved={loadDb} />}
+
+      {pendingFree.length > 0 && (
+        <div style={{ margin: '14px 0 4px', padding: '14px 16px', background: C.amberTint, borderRadius: 8 }}>
+          <div style={{ fontWeight: 600, marginBottom: 4 }}>ประกาศฟรีรอตรวจสอบ ({pendingFree.length})</div>
+          <div style={{ fontSize: 13, color: C.muted, marginBottom: 10 }}>
+            ประกาศเหล่านี้คล้ายกับห้องที่เคยได้สิทธิ์ลงฟรี 3 เดือนจากบัญชีอื่น อนุมัติฟรี = เผยแพร่ด้วยสิทธิ์ฟรีของเจ้าของทันที · ไม่อนุมัติ = เจ้าของต้องเลือกแพ็กเกจ
+          </div>
+          {reviewNote && <div style={{ fontSize: 13, color: DANGER, marginBottom: 8 }}>{reviewNote}</div>}
+          {pendingFree.map(p => {
+            const match = p.free_review_match ? dbListings.find(m => m.id === p.free_review_match) : null
+            return (
+              <div key={p.id} style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderTop: `1px solid ${C.line2}`, fontSize: 14 }}>
+                <span style={{ flex: '1 1 260px', minWidth: 0 }}>
+                  <a href={`/property/${p.slug}`} target="_blank" rel="noopener noreferrer" style={LINK}>{p.title_th}</a>
+                  <span style={{ display: 'block', fontSize: 12, color: C.muted }}>
+                    {p.free_review_reason === 'photos' ? 'รูปภาพตรงกับ' : 'อาคาร ชั้น และขนาดห้องตรงกับ'}{' '}
+                    {match
+                      ? <a href={`/property/${match.slug}`} target="_blank" rel="noopener noreferrer" style={LINK}>{match.title_th}</a>
+                      : 'ประกาศฟรีที่ถูกลบไปแล้ว'}
+                    {p.contact_email ? ` · ${p.contact_email}` : ''}
+                  </span>
+                </span>
+                <button type="button" onClick={() => decideFree(p.id, 'approved')} disabled={reviewing === p.id} style={{ ...SMALL_BTN, opacity: reviewing === p.id ? 0.5 : 1 }}>อนุมัติฟรี</button>
+                <button type="button" onClick={() => decideFree(p.id, 'rejected')} disabled={reviewing === p.id} style={{ ...LINK_BTN, color: DANGER, opacity: reviewing === p.id ? 0.5 : 1 }}>ไม่อนุมัติ</button>
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '14px 0 6px' }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

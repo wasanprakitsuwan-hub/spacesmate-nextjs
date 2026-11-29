@@ -78,6 +78,23 @@ WHERE key = 'checkout_promo' AND value->>'code' IN ('SM299', 'SM20');
 ALTER TABLE public.user_profiles
   ADD COLUMN IF NOT EXISTS signup_attribution JSONB;
 
+-- ── 5. Same room back under a new account ────────────────────────────────────
+-- lib/free-listing-duplicates. When a free term starts, the listing's photo
+-- fingerprints (64-bit difference hashes) and its room (building, map point,
+-- floor, size) are kept on the welcome slot, so deleting the listing later
+-- does not wipe them. A new free listing that matches is held:
+-- properties.free_review = 'pending' until the Founder approves or rejects it
+-- in Admin › จัดการประกาศ. NULL = never matched anything.
+ALTER TABLE public.listing_slots
+  ADD COLUMN IF NOT EXISTS welcome_photo_hashes TEXT[],
+  ADD COLUMN IF NOT EXISTS welcome_spot JSONB;
+
+ALTER TABLE public.properties
+  ADD COLUMN IF NOT EXISTS free_review TEXT
+    CHECK (free_review IN ('pending', 'approved', 'rejected')),
+  ADD COLUMN IF NOT EXISTS free_review_reason TEXT,
+  ADD COLUMN IF NOT EXISTS free_review_match UUID;
+
 -- Example: new owners per channel this month
 --   SELECT signup_attribution->>'channel' AS channel, count(*)
 --   FROM user_profiles

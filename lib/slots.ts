@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { PACKAGE_DAYS } from '@/lib/stripe'
 import { getFreeListingConfig, normalisePhone } from '@/lib/free-listing'
 import { isOwnerVerified } from '@/lib/email-verify'
+import { findFreeDuplicate, photoHashes, spotOf, type Spot } from '@/lib/free-listing-duplicates'
+import { sendFreeDuplicateAlert } from '@/lib/email'
 
 /**
  * Listing slots — the right to display one listing publicly, for a period.
@@ -106,6 +108,11 @@ export type ClaimBlock =
   | 'email_unverified'
   /** Another account already had its free listing with this phone number. */
   | 'phone_used'
+  /**
+   * The listing looks like one that already had a free term on another account
+   * (lib/free-listing-duplicates). Held for the Founder to approve or reject.
+   */
+  | 'free_review'
 
 /**
  * Put a listing into a free slot.
@@ -155,6 +162,7 @@ export async function claimSlotDetailed(
   // for its free listing. findFreeSlot hands out paid slots first, so these
   // only bite when the free one is all that is left.
   let welcomePhone: string | null = null
+  let fingerprint: { hashes: string[]; spot: Spot | null } | null = null
   const isWelcome = free.source === 'welcome' && free.expires_at === null
   if (isWelcome) {
     if (!(await isOwnerVerified(userId))) return { slot: null, blocked: 'email_unverified' }
@@ -172,6 +180,38 @@ export async function claimSlotDetailed(
         .neq('user_id', userId)
         .limit(1)
       if (taken?.length) return { slot: null, blocked: 'phone_used' }
+    }
+
+    // Same room back under a new account? Only once the offer is launched: the
+    // columns this reads come with the migration that switches it on.
+    if ((await getFreeListingConfig(supabase)).enabled) {
+      const { data: full } = await supabase
+        .from('properties')
+        .select('title_th, images, property_name_id, lat, lng, floor, area_sqm, free_review')
+        .eq('id', propertyId)
+        .maybeSingle()
+      const review = (full as { free_review?: string | null } | null)?.free_review ?? null
+      if (review === 'pending' || review === 'rejected') return { slot: null, blocked: 'free_review' }
+      if (review === 'approved') {
+        // The Founder looked and said yes. Record it so the next copy still matches.
+        fingerprint = { hashes: await photoHashes(full?.images), spot: spotOf(full) }
+      } else {
+        const dup = await findFreeDuplicate(supabase, userId, full)
+        if (dup.reason) {
+          await supabase
+            .from('properties')
+            .update({ free_review: 'pending', free_review_reason: dup.reason, free_review_match: dup.matchPropertyId })
+            .eq('id', propertyId)
+          await sendFreeDuplicateAlert({
+            propertyId,
+            title: (full as { title_th?: string } | null)?.title_th ?? '',
+            reason: dup.reason,
+            matchPropertyId: dup.matchPropertyId,
+          }).catch(() => {})
+          return { slot: null, blocked: 'free_review' }
+        }
+        fingerprint = { hashes: dup.hashes, spot: dup.spot }
+      }
     }
   }
 
@@ -208,6 +248,9 @@ export async function claimSlotDetailed(
         updated_at: new Date().toISOString(),
         // The column comes with the same migration that switches the offer on.
         ...(cfg.enabled ? { welcome_phone: welcomePhone } : {}),
+        ...(cfg.enabled && fingerprint
+          ? { welcome_photo_hashes: fingerprint.hashes, welcome_spot: fingerprint.spot }
+          : {}),
       })
       .eq('id', claimed.id)
       .is('expires_at', null)
