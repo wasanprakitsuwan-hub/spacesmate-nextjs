@@ -43,7 +43,9 @@ export default async function Sm299Banner({ locale = 'th', placement }: { locale
         <span style={{ fontSize: 14, color: ON_GREEN, paddingBottom: 12, borderBottom: '1px solid rgba(207,227,218,0.35)' }}>{t.sm299Eyebrow}</span>
         <h2 style={{ margin: 0, fontSize: 'clamp(26px, 3.2vw, 38px)', lineHeight: 1.3, fontWeight: 600, color: C.white }}>{t.sm299Title}</h2>
         <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: ON_GREEN }}>{t.sm299Sub}</p>
-        {promo.enabled && <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
+        {/* Founder 29 Nov 2026: with the free listing on, the banner carries only
+            the call to action, no code chip. The chip stays for a code-only offer. */}
+        {promo.enabled && !freeOn && <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
           <span style={{ background: '#f2b25c', color: '#2b1800', borderRadius: RADIUS, padding: '8px 16px', fontSize: 18, fontWeight: 600 }}>
             {t.sm299UseCode} <span style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: 1.5 }}>{promo.code}</span>
           </span>
