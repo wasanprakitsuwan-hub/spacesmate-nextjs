@@ -400,6 +400,7 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
   const [statsTarget, setStatsTarget] = useState<OwnerListing | null>(null)
   const [deleting,           setDeleting]           = useState<string | null>(null)
   const [freeSlots,          setFreeSlots]          = useState(0)
+  const [freeFirst,          setFreeFirst]          = useState(false)
   const [publishing,         setPublishing]         = useState<string | null>(null)
   const [publishError,       setPublishError]       = useState('')
   const [filter, setFilter] = useState<'all' | 'active' | 'draft' | 'expired'>('all')
@@ -441,6 +442,7 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
     const [ld, sd] = await Promise.all([lr.json(), sr.json()])
     setListings(ld.listings ?? [])
     setFreeSlots(ld.free_slots ?? 0)
+    setFreeFirst(ld.free_first_listing === true)
     setSubscriptions(sd.subscriptions ?? [])
     setLoading(false)
     // ?edit=<id> opens that listing's editor: the "edit listing" link on /checkout.
@@ -592,7 +594,19 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
       body: JSON.stringify({ id, publish: true }),
     })
     const json = await res.json().catch(() => ({}))
+    // The free first listing waits for the email code, which /checkout asks for.
+    if (res.status === 403 && json?.error === 'email_unverified') {
+      window.location.href = checkoutFor('listing', id)
+      return
+    }
     if (!res.ok) {
+      if (json?.error === 'phone_used') {
+        trackEvent('listing_publish_blocked', { reason: 'phone_used', source: 'publish_button' })
+        setPublishError(t.phoneUsed)
+        setPublishing(null)
+        await load()
+        return
+      }
       // 402 is the expected, non-exceptional case: the listing is ready and the
       // only thing missing is a slot.
       trackEvent('listing_publish_blocked', { reason: json?.error || 'unknown', source: 'publish_button' })
@@ -661,6 +675,12 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
 
       {/* Google-registered owners have no phone number; ask once, here. */}
       <PhonePrompt locale={locale} />
+
+      {freeFirst && !publishError && (
+        <div style={{ background: C.tint, border: '1px solid #cfe4dc', borderRadius: RADIUS, padding: '12px 18px', fontSize: 14, color: C.green }}>
+          {t.freeFirstBanner}
+        </div>
+      )}
 
       {publishError && (
         <div role="alert" style={{ background: C.amberTint, border: '1px solid #f0d9b5', borderRadius: RADIUS, padding: '12px 18px', fontSize: 14, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -787,9 +807,9 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
                       {l.listing_status === 'expired' && (
                         // A free slot republishes it at once; otherwise checkout buys one.
                         <button type="button"
-                          onClick={() => { if (canPublishMore) { publishListing(l.id); return } window.location.href = checkoutFor('listing', l.id) }}
+                          onClick={() => { if (canPublishMore) { publishListing(l.id); return } window.location.href = checkoutFor('extend', l.id) }}
                           disabled={busy} style={{ ...PRIMARY_SM, opacity: busy ? 0.6 : 1 }}>
-                          {busy ? t.saving : canPublishMore ? t.publish : t.buySlots}
+                          {busy ? t.saving : canPublishMore ? t.publish : t.extend}
                         </button>
                       )}
                       {l.listing_status === 'active' && soonExp && <a href={checkoutFor('extend', l.id)} style={PRIMARY_SM}>{t.renew}</a>}

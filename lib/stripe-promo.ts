@@ -14,16 +14,22 @@ export async function findPromotionCode(code: string): Promise<Stripe.PromotionC
 
 /**
  * What a checkout session gets for an optional promotion code id: the code
- * attached as a discount, or Stripe's own promo field when none was applied.
- * Stripe refuses a session that sets both.
+ * attached as a discount, or nothing.
+ *
+ * Stripe's own "add promotion code" field used to be offered when no code had
+ * been applied. It is off since 29 Nov 2026: a code typed there would skip the
+ * once-per-account check (lib/promo-redemption), so codes are taken only on
+ * /checkout, where that check runs.
  */
 export async function promoSessionParams(promotionCodeId: unknown): Promise<
-  { discounts: { promotion_code: string }[] } | { allow_promotion_codes: true }
+  { discounts: { promotion_code: string }[]; promo: { id: string; code: string } } | { promo: null }
 > {
   if (typeof promotionCodeId === 'string' && promotionCodeId.startsWith('promo_')) {
     const promo = await stripe.promotionCodes.retrieve(promotionCodeId)
-    if (promo.active) return { discounts: [{ promotion_code: promo.id }] }
+    if (promo.active && !(promo.expires_at && promo.expires_at * 1000 < Date.now())) {
+      return { discounts: [{ promotion_code: promo.id }], promo: { id: promo.id, code: promo.code } }
+    }
     throw new Error('promo_inactive')
   }
-  return { allow_promotion_codes: true }
+  return { promo: null }
 }

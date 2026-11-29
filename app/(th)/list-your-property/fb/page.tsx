@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import FbLandingBody, { type SampleCard } from '@/components/marketing/FbLandingBody'
 import { getCheckoutPromo } from '@/lib/promo-server'
+import { isFreeListingOn } from '@/lib/free-listing'
 import { createServerClient } from '@/lib/supabase'
 import { PROPERTY_TYPE_LABELS } from '@/lib/constants'
 
@@ -20,8 +21,8 @@ export const dynamic = 'force-static'
 export const fetchCache = 'force-cache'
 
 export const metadata: Metadata = {
-  title: 'ลงประกาศให้เช่า เดือนแรกฟรี',
-  description: 'เจ้าของห้องเช่า คอนโด อพาร์ทเมนท์ ลงประกาศบน SpacesMate กรอกข้อมูลได้เลย ใช้โค้ดตอนชำระ ประกาศขึ้นเว็บทันที ไม่มีค่าคอมมิชชัน',
+  title: 'ลงประกาศให้เช่า ประกาศแรกฟรี 3 เดือน',
+  description: 'เจ้าของห้องเช่า คอนโด อพาร์ทเมนท์ ลงประกาศบน SpacesMate บัญชีใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน',
   robots: { index: false, follow: false },
   alternates: { canonical: '/list-your-property' },
 }
@@ -55,6 +56,6 @@ async function getSamples(): Promise<SampleCard[]> {
 }
 
 export default async function Page() {
-  const [promo, samples] = await Promise.all([getCheckoutPromo(), getSamples()])
-  return <FbLandingBody promoCode={promo.enabled ? promo.code : null} samples={samples} />
+  const [promo, freeOn, samples] = await Promise.all([getCheckoutPromo(), isFreeListingOn(), getSamples()])
+  return <FbLandingBody freeOn={freeOn} promoCode={promo.enabled ? promo.code : null} promoTitle={promo.title_th} samples={samples} />
 }

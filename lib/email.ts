@@ -436,6 +436,83 @@ export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<v
   )
 }
 
+// ── 4b. Free first listing ends in 14 days ────────────────────────────────────
+//
+// The one reminder for the free 3 months (Founder, 29 Nov 2026), with what the
+// listing has done so far, because that is the reason to keep it up. Sent by
+// /api/cron/check-expiry; never twice (listing_slots.reminder_sent_at).
+
+export interface FreeEndingEmailData {
+  contactEmail: string
+  listingTitle: string | null
+  expiresAt:    string
+  views:        number
+  enquiries:    number
+  extendUrl:    string
+}
+
+export async function sendFreeListingEnding(data: FreeEndingEmailData): Promise<boolean> {
+  if (!data.contactEmail) return false
+  const title = data.listingTitle ? escHtml(data.listingTitle) : 'ประกาศของคุณ'
+  const subject = await ownerSubject('free_ending_14d', { title: data.listingTitle ?? 'ประกาศของคุณ' })
+  if (!subject) return false
+
+  const expiryTh = new Date(data.expiresAt).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' })
+  const expiryEn = new Date(data.expiresAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' })
+  const n = (v: number) => v.toLocaleString('th-TH')
+
+  const html = layout(`
+  <div style="background:#02402e;padding:30px 32px 26px">
+    <p style="color:#d97f11;font-size:11px;font-weight:700;margin:0 0 10px;text-transform:uppercase;letter-spacing:1.5px">SpacesMate</p>
+    <h1 style="color:#fff;font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.3">อีก 14 วัน ครบ 3 เดือนฟรี</h1>
+    <p style="color:rgba(255,255,255,0.72);font-size:14px;margin:0">ประกาศ "${title}" แสดงฟรีถึงวันที่ ${expiryTh}</p>
+  </div>
+
+  <div style="padding:24px 32px 0">
+    <p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 16px">ตั้งแต่เผยแพร่ ประกาศของคุณได้ผลแบบนี้</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0">
+      <tr>
+        <td style="width:50%;padding:16px 18px;background:#f0f7f4;border-radius:12px 0 0 12px;border:1.5px solid #d5e8e0;border-right:none">
+          <p style="font-size:12px;color:#5b6b66;margin:0 0 4px">ผู้เข้าชม</p>
+          <p style="font-size:24px;font-weight:700;color:#02402e;margin:0">${n(data.views)}</p>
+        </td>
+        <td style="width:50%;padding:16px 18px;background:#f0f7f4;border-radius:0 12px 12px 0;border:1.5px solid #d5e8e0">
+          <p style="font-size:12px;color:#5b6b66;margin:0 0 4px">การติดต่อ (โทร + LINE)</p>
+          <p style="font-size:24px;font-weight:700;color:#02402e;margin:0">${n(data.enquiries)}</p>
+        </td>
+      </tr>
+    </table>
+    <p style="font-size:14px;color:#334155;line-height:1.75;margin:16px 0 0">
+      ถ้าไม่ต่ออายุ ประกาศจะพักไว้ในวันที่ ${expiryTh} ข้อมูลและรูปทั้งหมดยังอยู่ในแดชบอร์ด ไม่ถูกลบ และไม่มีการตัดเงิน
+      ต่ออายุตอนนี้ด้วยแพ็กเกจใดก็ได้ วันที่ซื้อจะต่อจากวันที่เหลือ ประกาศแสดงต่อเนื่องไม่สะดุด
+    </p>
+  </div>
+
+  <div style="padding:24px 32px 0;text-align:center">
+    <a href="${data.extendUrl}"
+       style="display:inline-block;background:#d97f11;color:#fff;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;text-decoration:none">
+      ต่ออายุประกาศ
+    </a>
+  </div>
+
+  <div style="margin:22px 32px 0;padding-top:18px;border-top:1px solid #f1f5f9">
+    <p style="font-size:13px;color:#64748b;margin:0;line-height:1.7">
+      Your free 3 months for "${title}" end on ${expiryEn}. So far: ${data.views.toLocaleString('en-GB')} views and ${data.enquiries.toLocaleString('en-GB')} enquiries.
+      If you do not extend, the listing is paused (not deleted) and nothing is charged.
+    </p>
+  </div>
+
+  <div style="margin:18px 32px 28px;padding-top:18px;border-top:1px solid #f1f5f9">
+    <p style="font-size:13px;color:#94a3b8;margin:0;line-height:1.75">
+      ต้องการความช่วยเหลือ ติดต่อเราได้ที่<br>
+      <a href="mailto:support@spacesmate.com" style="color:#048c73;text-decoration:none">support@spacesmate.com</a>
+      &nbsp;·&nbsp; LINE: <strong style="color:#334155">@spacesmate</strong>
+    </p>
+  </div>`)
+
+  return sendEmail([data.contactEmail], subject, html)
+}
+
 // ── 5. Package expired — listing now hidden ───────────────────────────────────
 
 export async function sendPackageExpiredAlert(data: ExpiryEmailData): Promise<void> {

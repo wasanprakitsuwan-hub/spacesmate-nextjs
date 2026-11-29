@@ -470,9 +470,10 @@ function PaymentSettings() {
 
       <div style={{ ...card, background: '#fbf0e1', borderColor: '#f1dcbc' }}>
         <div style={{ fontSize: 13.5, color: '#5c3a06', lineHeight: 1.65 }}>
-          <strong>สร้างโค้ดใน Stripe ก่อน</strong> ที่ Stripe Dashboard › Products › Coupons สร้างคูปอง (เช่น ลด ฿299 ใช้ได้ครั้งแรกเท่านั้น)
+          <strong>สร้างโค้ดใน Stripe ก่อน</strong> ที่ Stripe Dashboard › Products › Coupons สร้างคูปอง (เช่น ลด 20% · Duration: Once · กำหนดวันหมดอายุ)
           แล้วเพิ่ม Promotion code ให้ตรงกับโค้ดด้านล่าง ระบบจะตรวจโค้ดกับ Stripe ทุกครั้งที่ผู้ใช้กด “ใช้โค้ด”
           ถ้าโค้ดใน Stripe หมดอายุหรือถูกปิด ผู้ใช้จะเห็นว่าโค้ดใช้ไม่ได้
+          ระบบจำกัดให้แต่ละบัญชีใช้โค้ดได้ 1 ครั้งเอง (Stripe ไม่มีกฎนี้) และรับโค้ดเฉพาะในหน้าชำระเงินของเว็บ
         </div>
       </div>
 
@@ -484,7 +485,7 @@ function PaymentSettings() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div style={{ gridColumn: '1 / -1', maxWidth: 260 }}>
             <label style={labelStyle}>โค้ด (ตรงกับ Promotion code ใน Stripe)</label>
-            <input value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="SM299" style={inputStyle} />
+            <input value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="SM20" style={inputStyle} />
           </div>
           <div>
             <label style={labelStyle}>หัวข้อ (ไทย)</label>

@@ -24,12 +24,17 @@ export type CheckoutPromo = {
 export const DEFAULT_PROMO: CheckoutPromo = {
   // Off until the code exists in Stripe; an advertised code that Stripe
   // rejects is worse than no banner.
+  //
+  // 29 Nov 2026: SM299 (฿299 off) replaced by a 20% code on every package,
+  // once per account (lib/promo-redemption), expiring 31 Mar 2027 so it can
+  // pay for the extension after the free 3 months. The expiry and the 20%
+  // live on the Stripe coupon; this is only the wording.
   enabled: false,
-  code: 'SM299',
-  title_th: 'ลงประกาศแรกฟรี 1 เดือน',
-  title_en: 'Your first listing free for 1 month',
-  note_th: 'กรอกโค้ดด้านล่าง ลด ฿299 สำหรับการซื้อครั้งแรก',
-  note_en: 'Enter the code below for ฿299 off your first purchase',
+  code: 'SM20',
+  title_th: 'ลด 20% ทุกแพ็กเกจ',
+  title_en: '20% off any package',
+  note_th: 'ใช้ได้ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
+  note_en: 'Once per account, until 31 Mar 2027, including when you extend after the free 3 months',
 }
 
 export function normalisePromo(raw: unknown): CheckoutPromo {

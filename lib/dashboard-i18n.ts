@@ -71,7 +71,7 @@ export const DASH_T = {
     statusPublished: 'เผยแพร่อยู่',
     statusDraft: 'ฉบับร่าง',
     statusPending: 'รอตรวจสอบ',
-    statusExpired: 'หมดอายุแล้ว',
+    statusExpired: 'พักการเผยแพร่',
     statusDisabled: 'ปิดใช้งาน',
 
     // ── Publish / unpublish ──
@@ -79,6 +79,8 @@ export const DASH_T = {
     publishListing: 'เผยแพร่ประกาศ',
     publishNow: 'ประกาศจะเผยแพร่บนเว็บไซต์ทันที',
     publishFailed: 'เผยแพร่ไม่สำเร็จ',
+    freeFirstBanner: 'ประกาศแรกของคุณลงฟรี 3 เดือน ไม่ต้องใช้โค้ด — นับ 3 เดือนจากวันที่เผยแพร่',
+    phoneUsed: 'เบอร์โทรนี้เคยใช้สิทธิ์ลงประกาศฟรีกับบัญชีอื่นแล้ว — เลือกแพ็กเกจเพื่อเผยแพร่',
     unpublish: 'นำประกาศลง — แพ็กเกจยังผูกกับประกาศนี้ วันยังนับต่อ เผยแพร่กลับได้จนครบกำหนด',
     /** confirm(). States the consequence and what happens to the slot. */
     unpublishConfirm: 'นำประกาศนี้ลงจากเว็บไซต์?\n\nประกาศจะกลับไปเป็นฉบับร่าง แพ็กเกจยังผูกกับประกาศนี้และวันยังนับต่อ กดเผยแพร่กลับได้จนครบกำหนด แพ็กเกจใช้กับประกาศอื่นไม่ได้',
@@ -262,13 +264,15 @@ export const DASH_T = {
     statusPublished: 'Live',
     statusDraft: 'Draft',
     statusPending: 'Under review',
-    statusExpired: 'Expired',
+    statusExpired: 'Paused',
     statusDisabled: 'Disabled',
 
     publish: 'Publish',
     publishListing: 'Publish listing',
     publishNow: 'The listing goes live on the website immediately',
     publishFailed: 'Could not publish',
+    freeFirstBanner: 'Your first listing is free for 3 months, no code needed. The 3 months start when you publish it.',
+    phoneUsed: 'This phone number has already had a free listing on another account. Choose a package to publish.',
     unpublish: 'Take it down — the package stays with this listing and keeps counting; you can put it back up until it ends',
     /**
      * confirm(). Says what happens and what becomes of the slot, because the

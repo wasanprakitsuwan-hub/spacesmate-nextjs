@@ -124,7 +124,7 @@ export function normaliseAlertEmails(v: unknown): AlertEmails {
 
 // ── Owner emails (key: email_templates) ──────────────────────────────────────
 
-export type EmailKey = 'listing_live' | 'payment_success' | 'expiring_7d' | 'expired'
+export type EmailKey = 'listing_live' | 'payment_success' | 'expiring_7d' | 'expired' | 'free_ending_14d'
 
 export interface EmailTemplate {
   id: EmailKey
@@ -144,6 +144,7 @@ export const EMAIL_TEMPLATE_INFO: Record<EmailKey, { name: string; trigger: stri
   payment_success: { name: 'ชำระเงินสำเร็จ',           trigger: 'เมื่อต่ออายุหรือชำระแพ็กเกจสำเร็จ', vars: '{package} = ชื่อแพ็กเกจ' },
   expiring_7d:     { name: 'แพ็กเกจใกล้หมดอายุ (7 วัน)', trigger: '7 วันก่อนแพ็กเกจหมด',            vars: '' },
   expired:         { name: 'แพ็กเกจหมดอายุ',            trigger: 'วันที่แพ็กเกจหมดอายุ',            vars: '' },
+  free_ending_14d: { name: 'ประกาศฟรีใกล้ครบ 3 เดือน (14 วัน)', trigger: '14 วันก่อนครบสิทธิ์ลงประกาศแรกฟรี พร้อมยอดผู้เข้าชมและการติดต่อ', vars: '{title} = ชื่อประกาศ' },
 }
 
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
@@ -151,6 +152,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   { id: 'payment_success', subject: 'ชำระเงินสำเร็จ — SpacesMate {package}',        enabled: true },
   { id: 'expiring_7d',     subject: 'แพ็กเกจของคุณจะหมดอายุใน 7 วัน — SpacesMate',  enabled: true },
   { id: 'expired',         subject: 'แพ็กเกจหมดอายุแล้ว — ประกาศของคุณถูกซ่อนชั่วคราว', enabled: true },
+  { id: 'free_ending_14d', subject: 'อีก 14 วัน ครบ 3 เดือนฟรี — {title}',             enabled: true },
 ]
 
 /**

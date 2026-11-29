@@ -93,8 +93,8 @@ export const SUBMIT_NEW_T = {
     restored: 'กู้คืนข้อมูลที่คุณกรอกไว้ครั้งก่อนแล้ว',
     startOver: 'เริ่มใหม่',
     publishHeading: 'ตรวจสอบและเผยแพร่',
-    publishBody: 'บันทึกประกาศ แล้วเลือกแพ็กเกจในหน้าชำระเงิน ประกาศขึ้นเว็บทันทีหลังชำระ',
-    promoHint: (code: string) => `ใช้โค้ด ${code} ตอนชำระ แพ็กเกจ Basic เดือนแรกเหลือ ฿0`,
+    publishBody: 'บันทึกประกาศ ถ้าเป็นประกาศแรกของบัญชีใหม่ เผยแพร่ได้ฟรี 3 เดือนในหน้าถัดไป ประกาศถัดไปเลือกแพ็กเกจแล้วขึ้นเว็บทันทีหลังชำระ',
+    promoHint: (code: string) => `ใช้โค้ด ${code} ตอนชำระแพ็กเกจ ลดได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี`,
 
     // ── Account sheet ──
     acctTitle: 'บันทึกฉบับร่างของคุณ',
@@ -215,8 +215,8 @@ export const SUBMIT_NEW_T = {
     restored: 'We restored what you typed last time.',
     startOver: 'Start over',
     publishHeading: 'Check and publish',
-    publishBody: 'Save your listing, then choose a package on the payment page. It goes live as soon as you pay.',
-    promoHint: (code: string) => `Use code ${code} at payment: Basic is ฿0 for the first month.`,
+    publishBody: 'Save your listing. If it is the first listing on a new account, you can publish it free for 3 months on the next page. Later listings go live as soon as you pay for a package.',
+    promoHint: (code: string) => `Use code ${code} when you pay for a package. Works on any package, once per account.`,
 
     acctTitle: 'Save your draft',
     acctBody: 'Create an account to keep your listing. Nothing you typed is lost, and there is nothing to pay yet.',

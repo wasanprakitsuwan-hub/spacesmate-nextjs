@@ -5,6 +5,7 @@ import { createServerClient } from '@/lib/supabase'
 import { grantSlots, extendSlotsForSubscription, claimSlot, syncListingFromSlot, extendListingSlot } from '@/lib/slots'
 import Stripe from 'stripe'
 import { sendNewListingAlert, sendListingConfirmation, sendPaymentConfirmation } from '@/lib/email'
+import { markPromoRedeemed } from '@/lib/promo-redemption'
 
 export async function POST(req: NextRequest) {
   const sig  = req.headers.get('stripe-signature') ?? ''
@@ -44,8 +45,8 @@ export async function POST(req: NextRequest) {
       // abandoned QR.
       //
       // The condition is deliberately negative — hold when 'unpaid', grant
-      // otherwise — rather than `=== 'paid'`. A ฿0 total (SM299 taking Basic to
-      // nothing) collects no payment and completes as 'no_payment_required'.
+      // otherwise — rather than `=== 'paid'`. A ฿0 total (a 100% code, or the old
+      // SM299 taking Basic to nothing) collects no payment and completes as 'no_payment_required'.
       // Written as an equality check against 'paid', this would refuse the slot
       // to someone using the discount exactly as intended, and would break
       // every existing free-first-month card subscription too.
@@ -186,6 +187,9 @@ async function grantSlotsForSession(
       }
 
       console.log(`[slots] granted ${granted}×${packageId} to ${userId}`)
+
+      // A code used on this purchase now counts as this account's one use.
+      if ((session.total_details?.amount_discount ?? 0) > 0) await markPromoRedeemed(session.id)
 
       // Renewal came through this route: publish the listing straight into the
       // slot it just paid for. Ownership was verified in buy-slots, where there

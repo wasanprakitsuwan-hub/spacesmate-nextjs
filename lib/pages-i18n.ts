@@ -298,11 +298,11 @@ export const SUBMIT_T = {
     step2Title: 'เลือกแพ็กเกจให้ประกาศ',
     step2Body: 'เลือกระยะเวลาแสดงผลให้ประกาศนั้น 1 การชำระเงิน = 1 ประกาศ แพ็กเกจผูกกับประกาศนั้นตลอดอายุ',
     step3Title: 'เผยแพร่ทันที',
-    step3Body: 'ประกาศขึ้นเว็บทันทีที่ชำระสำเร็จ และปิดอัตโนมัติเมื่อครบระยะเวลาแพ็กเกจ',
+    step3Body: 'ประกาศแรกของบัญชีใหม่ขึ้นเว็บทันทีฟรี 3 เดือน ประกาศถัดไปขึ้นทันทีที่ชำระสำเร็จ ครบกำหนดแล้วประกาศจะพักไว้ให้ต่ออายุได้',
 
     ownersEyebrow: 'สำหรับเจ้าของทรัพย์สิน',
     ownersTitle: 'ลงประกาศปล่อยเช่า',
-    ownersBody: 'ให้ผู้เช่าที่กำลังมองหาจริงๆ เจอห้องของคุณ สร้างประกาศเองง่ายๆ ใน 3 ขั้นตอน เผยแพร่ทันทีหลังชำระ',
+    ownersBody: 'ให้ผู้เช่าที่กำลังมองหาจริงๆ เจอห้องของคุณ สร้างประกาศเองง่ายๆ ใน 3 ขั้นตอน บัญชีใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด',
     ownersCta1: 'เริ่มลงประกาศเลย',
     ownersCta2: 'อยากให้เราดูแลทั้งอาคาร',
 
@@ -317,22 +317,25 @@ export const SUBMIT_T = {
     note2B: 'แพ็กเกจกำหนดแค่ว่าแสดงบนเว็บไซต์กี่รูป อัปเกรดแล้วส่วนที่เหลือแสดงทันที',
     note3: 'แพ็กเกจสูงสุด 12 เดือน เพื่อให้ประกาศได้รับการอัปเดตเสมอ — ข้อมูลแม่นกว่าเว็บอื่น',
 
-    promoTitle: 'ลงประกาศฟรีเดือนแรก!',
+    promoTitle: 'ประกาศแรกฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
-    promoDetail: 'ขั้นตอนสุดท้าย — ลดทันที ฿299 สำหรับแพ็กเกจแรก',
+    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% ทุกแพ็กเกจ ใช้ได้ 1 ครั้งต่อบัญชี',
 
     recommended: 'แนะนำ',
     baht: 'บาท',
     save: 'ประหยัด',
 
     draftTitle: 'สร้างประกาศก่อน ฟรี ยังไม่ต้องจ่าย',
-    draftBody: 'บันทึกเป็นฉบับร่างไว้ได้ พร้อมเมื่อไหร่ค่อยซื้อแพ็กเกจในแดชบอร์ด',
+    draftBody: 'ประกาศแรกของบัญชีใหม่เผยแพร่ฟรี 3 เดือน ประกาศถัดไปบันทึกเป็นฉบับร่างไว้ได้ พร้อมเมื่อไหร่ค่อยเลือกแพ็กเกจในแดชบอร์ด',
 
     closingTitle: 'พร้อมปล่อยเช่าแล้วหรือยัง?',
-    closingBody: 'เผยแพร่ประกาศของคุณต่อผู้เช่าที่กำลังมองหา เริ่มต้นเพียง ฿299',
+    closingBody: 'ประกาศแรกฟรี 3 เดือน หลังจากนั้นแพ็กเกจเริ่มต้นเพียง ฿299',
 
     // Round 6 (26 Oct 2026): promo banner, sample card, step screenshots.
-    promoSub: 'ใส่โค้ดนี้ในขั้นตอนชำระเงิน ส่วนลดจะหักก่อนจ่าย',
+    promoSub: 'ใส่โค้ดนี้ในขั้นตอนชำระเงิน ส่วนลดจะหักก่อนจ่าย ใช้ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
+    freeFirstTitle: 'ประกาศแรกฟรี 3 เดือน',
+    freeFirstSub: 'สำหรับบัญชีที่สมัครใหม่ ไม่ต้องใช้โค้ด นับ 3 เดือนจากวันที่เผยแพร่ ครบกำหนดประกาศจะพักไว้ เลือกแพ็กเกจเพื่อต่ออายุได้ทุกเมื่อ',
+    freeFirstPill: 'ประกาศแรกฟรี 3 เดือน',
     copyCode: 'คัดลอกโค้ด',
     copied: 'คัดลอกแล้ว',
     useCode: 'ใช้โค้ด',
@@ -402,11 +405,11 @@ export const SUBMIT_T = {
     step2Title: 'Choose a package for the listing',
     step2Body: 'Choose how long that listing stays live. One payment = one listing, and the package stays tied to it for its whole term.',
     step3Title: 'Publish immediately',
-    step3Body: 'The listing goes live the moment payment succeeds, and closes automatically when the package period ends.',
+    step3Body: 'A new account\'s first listing goes live straight away, free for 3 months. Later listings go live the moment payment succeeds. When the period ends the listing is paused, ready to extend.',
 
     ownersEyebrow: 'For property owners',
     ownersTitle: 'List your property to let',
-    ownersBody: 'Let renters who are actually looking find your room. Create the listing yourself in three simple steps, live as soon as you pay.',
+    ownersBody: 'Let renters who are actually looking find your room. Create the listing yourself in three simple steps. New accounts list their first property free for 3 months, no code needed.',
     ownersCta1: 'Start listing',
     ownersCta2: 'Have us manage the whole building',
 
@@ -421,21 +424,24 @@ export const SUBMIT_T = {
     note2B: 'The package only decides how many photos show on the website; upgrade and the rest appear immediately.',
     note3: 'Packages run to 12 months at most, so listings stay updated — which is why the data here is more accurate than elsewhere.',
 
-    promoTitle: 'First month free',
+    promoTitle: 'First listing free for 3 months',
     promoUseCode: 'Use code',
-    promoDetail: 'at checkout — ฿299 off your first package',
+    promoDetail: 'at checkout — 20% off any package, once per account',
 
     recommended: 'Recommended',
     baht: 'baht',
     save: 'Saves',
 
     draftTitle: 'Create the listing first — free, nothing to pay',
-    draftBody: 'Keep it as a draft for as long as you like, then buy a package from your dashboard when you are ready to publish.',
+    draftBody: 'A new account\'s first listing is published free for 3 months. Later listings can wait as drafts until you choose a package from your dashboard.',
 
     closingTitle: 'Ready to let it?',
-    closingBody: 'Put your listing in front of renters who are looking, from ฿299.',
+    closingBody: 'Your first listing is free for 3 months. After that, packages start at ฿299.',
 
-    promoSub: 'Enter this code at checkout and the discount comes off before you pay.',
+    promoSub: 'Enter this code at checkout and the discount comes off before you pay. Works on any package, once per account, including when you extend after the free 3 months.',
+    freeFirstTitle: 'First listing free for 3 months',
+    freeFirstSub: 'For newly registered accounts, with no code. The 3 months start when you publish. When they end the listing is paused, and you can extend it with any package.',
+    freeFirstPill: 'First listing free for 3 months',
     copyCode: 'Copy code',
     copied: 'Copied',
     useCode: 'use code',

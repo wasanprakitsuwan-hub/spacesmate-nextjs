@@ -34,6 +34,7 @@ import { OrganizationLd, WebSiteLd } from '@/components/seo/JsonLd'
 import Analytics from '@/components/consent/Analytics'
 import ConsentDefaults from '@/components/consent/ConsentDefaults'
 import ConsentBanner from '@/components/consent/ConsentBanner'
+import SignupAttribution from '@/components/marketing/SignupAttribution'
 
 // ── Prompt font — self-hosted via next/font (eliminates render-blocking external request)
 const prompt = Prompt({
@@ -77,6 +78,7 @@ export default async function RootShell({
             and cannot have an answer stored, so the only defensible behaviour
             is to track them not at all. */}
         <Analytics />
+        <SignupAttribution />
         <ConsentBanner />
 
         {/* Material Symbols Rounded — loaded non-blocking after page is interactive.

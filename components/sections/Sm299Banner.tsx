@@ -1,5 +1,6 @@
 import Link from '@/components/ui/LocaleLink'
 import { getCheckoutPromo } from '@/lib/promo-server'
+import { isFreeListingOn } from '@/lib/free-listing'
 import { C, RADIUS, WRAP } from '@/lib/ui'
 import { SITE_T, type Locale } from '@/lib/site-i18n'
 
@@ -16,16 +17,17 @@ import { SITE_T, type Locale } from '@/lib/site-i18n'
  *   - 'home': homepage owner section, between the owner pitch and the
  *     management band. Button goes to /list-your-property.
  *
- * Shown only while Settings › การชำระเงิน has the checkout promo switched on,
- * the same switch as the checkout and the packages banner, so the code is
- * never advertised when Stripe would reject it.
+ * Since 29 Nov 2026 the headline is the free first listing (3 months, no
+ * code, lib/free-listing). The code chip shows only while Settings ›
+ * การชำระเงิน has the checkout promo switched on, so a code is never
+ * advertised when Stripe would reject it. Shown while either is on.
  */
 
 const ON_GREEN = '#cfe3da'
 
 export default async function Sm299Banner({ locale = 'th', placement }: { locale?: Locale; placement: 'page' | 'home' }) {
-  const promo = await getCheckoutPromo()
-  if (!promo.enabled) return null
+  const [promo, freeOn] = await Promise.all([getCheckoutPromo(), isFreeListingOn()])
+  if (!promo.enabled && !freeOn) return null
   const t = SITE_T[locale]
   const offer = locale === 'en' ? promo.title_en : promo.title_th
   const href = placement === 'page' ? '/list-your-property/new' : '/list-your-property'
@@ -41,12 +43,12 @@ export default async function Sm299Banner({ locale = 'th', placement }: { locale
         <span style={{ fontSize: 14, color: ON_GREEN, paddingBottom: 12, borderBottom: '1px solid rgba(207,227,218,0.35)' }}>{t.sm299Eyebrow}</span>
         <h2 style={{ margin: 0, fontSize: 'clamp(26px, 3.2vw, 38px)', lineHeight: 1.3, fontWeight: 600, color: C.white }}>{t.sm299Title}</h2>
         <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: ON_GREEN }}>{t.sm299Sub}</p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
+        {promo.enabled && <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
           <span style={{ background: '#f2b25c', color: '#2b1800', borderRadius: RADIUS, padding: '8px 16px', fontSize: 18, fontWeight: 600 }}>
             {t.sm299UseCode} <span style={{ fontFamily: "'Outfit', sans-serif", letterSpacing: 1.5 }}>{promo.code}</span>
           </span>
           <span style={{ fontSize: 15, color: C.white }}>{offer}</span>
-        </div>
+        </div>}
         <div style={{ marginTop: 8 }}>
           <Link href={href} style={{ display: 'inline-block', background: C.white, color: C.green, padding: '12px 28px', borderRadius: RADIUS, fontWeight: 600, fontSize: 16, textDecoration: 'none' }}>
             {t.sm299Cta}

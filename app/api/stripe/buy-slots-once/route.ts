@@ -5,6 +5,7 @@ import { createServerClient } from '@/lib/supabase'
 import { isOwnerVerified } from '@/lib/email-verify'
 import { requireAuth, isErr } from '@/lib/auth-guard'
 import { promoSessionParams } from '@/lib/stripe-promo'
+import { promoUsedBy, reservePromo } from '@/lib/promo-redemption'
 
 /**
  * Buy publishing slots as a one-time payment — PromptPay or card.
@@ -132,7 +133,11 @@ export async function POST(req: NextRequest) {
     }
 
     // A code typed and checked on /checkout rides in as a discount.
-    const promoParams = await promoSessionParams(promotion_code_id)
+    const { promo, ...promoParams } = await promoSessionParams(promotion_code_id)
+    // Once per account (lib/promo-redemption). Stripe cannot enforce it.
+    if (promo && await promoUsedBy(auth.id, promo.id)) {
+      return NextResponse.json({ error: 'promo_used' }, { status: 409 })
+    }
     // /checkout lets the buyer pick PromptPay or card up front; without a
     // choice Stripe offers both, as before.
     const methods: ('promptpay' | 'card')[] = method === 'promptpay' ? ['promptpay'] : method === 'card' ? ['card'] : ['promptpay', 'card']
@@ -182,6 +187,8 @@ export async function POST(req: NextRequest) {
         },
       },
     })
+
+    if (promo) await reservePromo(auth.id, promo.id, promo.code, session.id)
 
     return NextResponse.json({ url: session.url })
   } catch (err: unknown) {

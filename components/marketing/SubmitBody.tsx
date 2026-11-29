@@ -14,6 +14,7 @@ import { FaqLd } from '@/components/seo/JsonLd'
 import Icon, { type IconName } from '@/components/ui/Icon'
 import CopyCodeButton from '@/components/marketing/CopyCodeButton'
 import { getCheckoutPromo } from '@/lib/promo-server'
+import { isFreeListingOn } from '@/lib/free-listing'
 import Sm299Banner from '@/components/sections/Sm299Banner'
 import { C, WRAP, h2Style } from '@/lib/ui'
 
@@ -121,7 +122,7 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
   const STEPS = steps(t)
   // Shown only while the promo is switched on in Settings › การชำระเงิน, so the
   // page never advertises a code that Stripe would reject.
-  const promo = await getCheckoutPromo()
+  const [promo, freeOn] = await Promise.all([getCheckoutPromo(), isFreeListingOn()])
   const promoTitle = locale === 'en' ? promo.title_en : promo.title_th
   const newHref = localeHref('/list-your-property/new', locale)
   const standard = PACKAGES.find(p => p.id === 'standard') ?? PACKAGES[0]
@@ -135,7 +136,12 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
           <div style={{ flex: '1 1 520px', minWidth: 0 }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
               <span style={{ fontSize: 14, color: ON_GREEN, display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="home" size={18} color={ON_GREEN} />{t.ownersEyebrow}</span>
-              {promo.enabled && (
+              {freeOn && (
+                <a href="#packages" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b25c', color: '#2b1800', borderRadius: 999, padding: '4px 12px', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
+                  <Icon name="gift" size={15} color="#2b1800" strokeWidth={1.8} />{t.freeFirstPill}
+                </a>
+              )}
+              {!freeOn && promo.enabled && (
                 <a href="#packages" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#f2b25c', color: '#2b1800', borderRadius: 999, padding: '4px 12px', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
                   <Icon name="tag" size={15} color="#2b1800" strokeWidth={1.8} />{promoTitle} · {t.useCode} {promo.code}
                 </a>
@@ -294,6 +300,16 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
             <br />{t.note2TailA}<strong style={{ color: C.green, fontWeight: 600 }}>{t.note2Strong}</strong>{t.note2TailB}
           </p>
 
+          {freeOn && (
+            <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', background: C.green, color: C.white, borderRadius: 8, padding: '22px 26px', marginBottom: 16 }}>
+              <span style={{ width: 56, height: 56, borderRadius: '50%', background: C.white, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="gift" size={28} color={C.green} strokeWidth={1.8} /></span>
+              <span style={{ flex: '1 1 320px', minWidth: 0 }}>
+                <span style={{ display: 'block', fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>{t.freeFirstTitle}</span>
+                <span style={{ display: 'block', fontSize: 15, marginTop: 2, color: ON_GREEN }}>{t.freeFirstSub}</span>
+              </span>
+            </div>
+          )}
+
           {promo.enabled && (
             <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', background: C.amber, color: C.white, borderRadius: 8, padding: '22px 26px', marginBottom: 24 }}>
               <span style={{ width: 56, height: 56, borderRadius: '50%', background: C.white, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Icon name="gift" size={28} color={C.amber} strokeWidth={1.8} /></span>
@@ -379,8 +395,8 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
         </div>
       </section>
 
-      {/* ── 6. Closing: the SM299 banner while the promo is on, otherwise text + photo ── */}
-      {promo.enabled ? <Sm299Banner locale={locale} placement="page" /> : (
+      {/* ── 6. Closing: the owner offer banner while the free listing or the promo is on, otherwise text + photo ── */}
+      {promo.enabled || freeOn ? <Sm299Banner locale={locale} placement="page" /> : (
       <section style={wrap('0 16px 72px')}>
         <div style={{ background: C.green, borderRadius: 8, overflow: 'hidden', display: 'flex', flexWrap: 'wrap', alignItems: 'stretch' }}>
           <div style={{ flex: '1 1 440px', minWidth: 0, padding: '44px 40px', display: 'flex', flexDirection: 'column', gap: 14, color: C.white, justifyContent: 'center', boxSizing: 'border-box' }}>
