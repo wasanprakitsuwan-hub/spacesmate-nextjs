@@ -123,7 +123,7 @@ export const SITE_T = {
     navSignOut: 'ออกจากระบบ',
     navSignIn: 'เข้าสู่ระบบ',
     navSignInUp: 'เข้าสู่ระบบ / สมัครสมาชิก',
-    navListCta: 'ลงประกาศ ฿299',
+    navListCta: 'ลงประกาศฟรี',
     navMyAccount: 'บัญชีของฉัน',
 
     // ── Footer ──
@@ -245,7 +245,7 @@ export const SITE_T = {
     navSignOut: 'Sign out',
     navSignIn: 'Sign in',
     navSignInUp: 'Sign in / Register',
-    navListCta: 'List from ฿299',
+    navListCta: 'List for free',
     navMyAccount: 'My account',
 
     footerExplore: 'Explore',
