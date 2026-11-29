@@ -6,7 +6,7 @@
 // the moment /manage and /blog got English pages. See
 // components/ui/LocaleLink and lib/routes-i18n.
 import Link from '@/components/ui/LocaleLink'
-import { MAX_IMAGES_ANY_PACKAGE, PACKAGE_PRICE_THB } from '@/lib/packages'
+import { MAX_IMAGES_ANY_PACKAGE, PACKAGE_PRICE_THB, PACKAGE_IMAGE_LIMITS, PACKAGE_ALLOWS_VIDEO, packageMonths } from '@/lib/packages'
 import { localeHref } from '@/lib/routes-i18n'
 import { SUBMIT_T, type Locale, type SubmitStrings } from '@/lib/pages-i18n'
 import { buildPlans, PRICING_T, PRICING_FAQ_T } from '@/lib/pricing-i18n'
@@ -126,6 +126,38 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
   // Shown only while the promo is switched on in Settings › การชำระเงิน, so the
   // page never advertises a code that Stripe would reject.
   const [promo, freeOn] = await Promise.all([getCheckoutPromo(), isFreeListingOn()])
+  // Discount shown under each paid price, from the advertised wording ("ลด 20% ...").
+  const promoPct = promo.enabled ? Number(/(\d{1,2})\s*%/.exec(locale === 'en' ? promo.title_en : promo.title_th)?.[1] ?? 0) : 0
+  const fmtN = (n: number) => n.toLocaleString('en-US')
+  type Row = { text: string; on: boolean; isNew?: boolean }
+  const rowsFor = (months: number, photos: number, video: boolean): Row[] => [
+    { text: t.pkgShow(months), on: true },
+    { text: t.pkgPhotos(photos), on: true },
+    { text: t.pkgUnlimitedViews, on: true },
+    { text: t.pkgDirect, on: true },
+    { text: t.pkgStats, on: true },
+    { text: t.pkgVideo, on: video, isNew: true },
+  ]
+  const CARDS: Array<{ id: string; name: string; nameNote?: string; price: string; unit: string; sub: string; withCode: string | null; save?: string | null; badge: string | null; highlight: boolean; rows: Row[] }> = [
+    ...(freeOn ? [{
+      id: 'free', name: t.pkgFreeName, nameNote: t.pkgFreeFor, price: '0', unit: t.pkgFreePrice, sub: t.pkgFreeSub,
+      withCode: null, badge: null, highlight: false,
+      // The free slot is a Standard slot (lib/slots ensureWelcomeSlot), shown for 3 months.
+      rows: rowsFor(3, PACKAGE_IMAGE_LIMITS.standard, PACKAGE_ALLOWS_VIDEO.standard),
+    }] : []),
+    ...PACKAGES.map(p => {
+      const months = packageMonths(p.id)
+      return {
+        id: p.id, name: p.period, price: p.price,
+        unit: months === 1 ? t.pkgPerMonth : t.pkgPerTerm(months),
+        sub: p.perMonth ? t.pkgAvg(p.perMonth) : t.oneListing,
+        save: p.savings ? `${t.save} ${p.savings}` : null,
+        withCode: promoPct > 0 ? t.pkgWithCode(promo.code, fmtN(Math.round(PACKAGE_PRICE_THB[p.id] * (100 - promoPct) / 100))) : null,
+        badge: p.badge, highlight: p.highlight,
+        rows: rowsFor(months, PACKAGE_IMAGE_LIMITS[p.id], PACKAGE_ALLOWS_VIDEO[p.id]),
+      }
+    }),
+  ]
   const promoTitle = locale === 'en' ? promo.title_en : promo.title_th
   const newHref = localeHref('/list-your-property/new', locale)
   const standard = PACKAGES.find(p => p.id === 'standard') ?? PACKAGES[0]
@@ -320,32 +352,49 @@ export default async function SubmitBody({ locale = 'th' }: { locale?: Locale })
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'stretch' }}>
-            {PACKAGES.map(pkg => (
-              <div key={pkg.id} style={{ flex: '1 1 280px', border: pkg.highlight ? `2px solid ${C.teal}` : `1px solid ${C.line}`, borderRadius: 8, padding: pkg.highlight ? 23 : 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 style={{ fontWeight: 600, color: C.green, margin: 0, fontSize: 16 }}>{pkg.period}</h3>
-                  {pkg.badge && <span style={{ fontSize: 12, fontWeight: 600, background: C.teal, color: C.white, borderRadius: 4, padding: '2px 8px' }}>{pkg.badge}</span>}
-                </span>
-                <span style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 36, fontWeight: 600, color: C.ink, lineHeight: 1.1 }}>{pkg.price}</span>
-                  <span style={{ color: C.muted }}>{t.baht}</span>
-                  {pkg.savings && <span style={{ fontSize: 12, fontWeight: 600, color: C.green, background: C.tint, borderRadius: 4, padding: '2px 8px' }}>{t.save} {pkg.savings}</span>}
-                </span>
-                <span style={{ fontSize: 13.5, color: C.muted }}>
-                  {pkg.sub}
-                  {pkg.perMonth && <> · {pt.avgPrefix} <span style={{ color: C.amber, fontWeight: 500 }}>{pkg.perMonth} {pt.avgSuffix}</span></>}
-                </span>
-                <ul style={{ listStyle: 'none', margin: 0, padding: '12px 0 0', borderTop: `1px solid ${C.line2}`, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14.5 }}>
-                  {pkg.features.map(f => (
-                    <li key={f.text} style={{ display: 'flex', gap: 8, alignItems: 'center', color: f.muted ? C.muted : C.ink }}>
-                      <Icon name={f.icon} size={18} color={f.muted ? C.muted : C.teal} />{f.text}
+          {/* Comparison cards (Founder, 29 Nov 2026, after a competitor's
+              layout): price block, divider, the same rows on every card, a
+              feature a package lacks struck through. Free leads while the
+              free first listing is on. */}
+          <div className="sm-pkg-grid">
+            {CARDS.map(c => (
+              <div key={c.id} className="sm-pkg" style={{ border: c.highlight ? `2px solid ${C.teal}` : `1px solid ${C.line}` }}>
+                {c.badge && <span className="sm-pkg-badge">{c.badge}</span>}
+                <div className="sm-pkg-head" style={{ padding: '26px 22px 20px', borderBottom: `1px solid ${C.line}` }}>
+                  <h3 style={{ margin: 0, fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 600, color: C.teal }}>
+                    {c.name}{c.nameNote && <span style={{ fontFamily: 'inherit', fontSize: 13, fontWeight: 400, color: C.muted, marginLeft: 6 }}>{c.nameNote}</span>}
+                    {c.save && <span style={{ marginLeft: 8, fontFamily: 'Prompt, sans-serif', fontSize: 12, fontWeight: 600, color: C.green, background: C.tint, borderRadius: 4, padding: '2px 8px', verticalAlign: 4 }}>{c.save}</span>}
+                  </h3>
+                  <p style={{ margin: '14px 0 0', display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 36, fontWeight: 700, color: C.ink, lineHeight: 1 }}>฿{c.price}</span>
+                    <span style={{ fontSize: 13.5, color: C.muted, whiteSpace: 'nowrap' }}>{c.unit}</span>
+                  </p>
+                  <p style={{ margin: '10px 0 0', fontSize: 13.5, lineHeight: 1.5, color: C.muted, minHeight: 20 }}>{c.sub}</p>
+                  {c.withCode && <p style={{ margin: '6px 0 0', fontSize: 13, fontWeight: 600, color: C.amber }}>{c.withCode}</p>}
+                </div>
+                <ul style={{ listStyle: 'none', margin: 0, padding: '18px 22px 24px', display: 'flex', flexDirection: 'column', gap: 12, fontSize: 14.5 }}>
+                  {c.rows.map(r => (
+                    <li key={r.text} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', color: r.on ? C.ink : C.muted }}>
+                      <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: '50%', background: r.on ? C.teal : '#d6d3cc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>
+                        <Icon name="check" size={13} color={C.white} strokeWidth={2.4} />
+                      </span>
+                      <span style={{ textDecoration: r.on ? 'none' : 'line-through', lineHeight: 1.45 }}>
+                        {r.text}
+                        {r.isNew && r.on && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, color: C.white, background: C.amber, borderRadius: 4, padding: '1px 6px', verticalAlign: 2 }}>{t.pkgNew}</span>}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
+          <style>{`
+            .sm-pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding-top: 14px; }
+            .sm-pkg { position: relative; background: #fff; border-radius: 14px; display: flex; flex-direction: column; }
+            .sm-pkg-head { min-height: 0; }
+            @media (min-width: 760px) { .sm-pkg-head { min-height: 190px; box-sizing: border-box; } }
+            .sm-pkg-badge { position: absolute; top: -14px; right: 16px; background: ${C.amber}; color: #fff; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 5px 14px; }
+          `}</style>
 
           {/* What every package gets. The cards above carry only what differs
               (duration, price, photos, video), so this list is not repeated
