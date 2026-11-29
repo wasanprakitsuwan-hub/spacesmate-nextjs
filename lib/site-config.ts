@@ -142,8 +142,8 @@ export interface EmailTemplate {
 export const EMAIL_TEMPLATE_INFO: Record<EmailKey, { name: string; trigger: string; vars: string }> = {
   listing_live:    { name: 'ประกาศเผยแพร่แล้ว',        trigger: 'เมื่อประกาศขึ้นเว็บหลังชำระเงิน', vars: '{title} = ชื่อประกาศ' },
   payment_success: { name: 'ชำระเงินสำเร็จ',           trigger: 'เมื่อต่ออายุหรือชำระแพ็กเกจสำเร็จ', vars: '{package} = ชื่อแพ็กเกจ' },
-  expiring_7d:     { name: 'แพ็กเกจใกล้หมดอายุ (7 วัน)', trigger: '7 วันก่อนแพ็กเกจหมด',            vars: '' },
-  expired:         { name: 'แพ็กเกจหมดอายุ',            trigger: 'วันที่แพ็กเกจหมดอายุ',            vars: '' },
+  expiring_7d:     { name: 'แพ็กเกจใกล้หมดอายุ (7 วัน)', trigger: '7 วันก่อนแพ็กเกจที่ชำระแบบครั้งเดียวหมด (ไม่ส่งให้ประกาศที่ต่ออายุอัตโนมัติ)', vars: '' },
+  expired:         { name: 'ประกาศพักไว้ (แพ็กเกจหมด)',            trigger: 'วันที่ประกาศถูกพักเพราะแพ็กเกจหรือสิทธิ์ลงฟรีหมด', vars: '' },
   free_ending_14d: { name: 'ประกาศฟรีใกล้ครบ 3 เดือน (14 วัน)', trigger: '14 วันก่อนครบสิทธิ์ลงประกาศแรกฟรี พร้อมยอดผู้เข้าชมและการติดต่อ', vars: '{title} = ชื่อประกาศ' },
 }
 
@@ -151,7 +151,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   { id: 'listing_live',    subject: 'ประกาศของคุณเผยแพร่แล้ว — {title}',            enabled: true },
   { id: 'payment_success', subject: 'ชำระเงินสำเร็จ — SpacesMate {package}',        enabled: true },
   { id: 'expiring_7d',     subject: 'แพ็กเกจของคุณจะหมดอายุใน 7 วัน — SpacesMate',  enabled: true },
-  { id: 'expired',         subject: 'แพ็กเกจหมดอายุแล้ว — ประกาศของคุณถูกซ่อนชั่วคราว', enabled: true },
+  { id: 'expired',         subject: 'ประกาศของคุณพักไว้แล้ว — กดต่ออายุเพื่อแสดงอีกครั้ง', enabled: true },
   { id: 'free_ending_14d', subject: 'อีก 14 วัน ครบ 3 เดือนฟรี — {title}',             enabled: true },
 ]
 

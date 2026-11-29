@@ -12,6 +12,7 @@
 //   3. /api/submit-listing  → POST (legacy direct-submit route)
 
 import { getEmailTemplates, getAlertEmails, fillSubject, type EmailKey } from '@/lib/site-settings'
+import { PACKAGE_PRICE_THB } from '@/lib/packages'
 
 const RESEND_URL    = 'https://api.resend.com/emails'
 
@@ -91,6 +92,30 @@ const PACKAGE_LABEL: Record<string, string> = {
   standard: 'Standard — 3 เดือน (฿699)',
   premium:  'Premium — 12 เดือน (฿2,499)',
   admin:    'Admin (ไม่หมดอายุ)',
+  free:     'ลงประกาศฟรี 3 เดือน',
+}
+
+/**
+ * "Tired of remembering?" box for the expiry emails (Founder, 29 Nov 2026):
+ * point owners on one-time payments at auto-renew, or at paying for the year
+ * once. Left out for owners already on auto-renew.
+ */
+function planTip(): string {
+  const yearly = PACKAGE_PRICE_THB.premium ?? 2499
+  const perMonth = Math.round(yearly / 12)
+  return `
+  <div style="margin:22px 32px 0;padding:16px 20px;background:#f0f7f4;border-radius:12px;border:1.5px solid #d5e8e0">
+    <p style="font-size:14px;font-weight:700;color:#02402e;margin:0 0 8px">ไม่อยากคอยจำวันต่ออายุ?</p>
+    <p style="font-size:13.5px;color:#334155;line-height:1.7;margin:0 0 6px">
+      <strong>ต่ออายุอัตโนมัติ</strong> เลือกตอนชำระด้วยบัตร ระบบตัดบัตรให้ทุกรอบ ประกาศไม่หลุด ยกเลิกได้ทุกเมื่อในแดชบอร์ด
+    </p>
+    <p style="font-size:13.5px;color:#334155;line-height:1.7;margin:0">
+      <strong>หรือจ่ายรายปีครั้งเดียว</strong> Premium ฿${yearly.toLocaleString('th-TH')} แสดงผล 12 เดือน (เฉลี่ยเดือนละ ${perMonth} บาท) ไม่ต้องกลับมาต่อทุกเดือน
+    </p>
+    <p style="font-size:12.5px;color:#64748b;line-height:1.6;margin:10px 0 0">
+      Tired of renewing? Choose auto-renew when you pay by card, or pay once for a year with Premium (฿${yearly.toLocaleString('en-GB')}).
+    </p>
+  </div>`
 }
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -406,6 +431,8 @@ export interface ExpiryEmailData {
   expiresAt:     string          // ISO date string
   listingTitle?: string | null
   renewUrl?:     string | null
+  /** Add the auto-renew / pay-yearly box. False for owners already on auto-renew. */
+  planTip?:      boolean
 }
 
 export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<void> {
@@ -414,7 +441,7 @@ export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<v
   if (!subject) return
 
   const pkgLabel  = data.packageType ? (PACKAGE_LABEL[data.packageType] ?? data.packageType) : 'แพ็กเกจของคุณ'
-  const expiryStr = new Date(data.expiresAt).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
+  const expiryStr = new Date(data.expiresAt).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' })
   const renewLink = data.renewUrl ?? 'https://spacesmate.com/owner-dashboard'
 
   const html = layout(`
@@ -435,7 +462,7 @@ export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<v
   <!-- Listing info -->
   <div style="padding:24px 32px 0">
     ${data.listingTitle
-      ? `<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศ <strong style="color:#02402e">"${data.listingTitle}"</strong> จะหยุดแสดงในระบบและผู้เช่าจะไม่สามารถค้นหาพบหากแพ็กเกจหมดอายุ</p>`
+      ? `<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศ <strong style="color:#02402e">"${escHtml(data.listingTitle)}"</strong> จะหยุดแสดงในระบบและผู้เช่าจะไม่สามารถค้นหาพบหากแพ็กเกจหมดอายุ</p>`
       : '<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศของคุณจะหยุดแสดงในระบบและผู้เช่าจะไม่สามารถค้นหาพบหากแพ็กเกจหมดอายุ</p>'}
     <p style="font-size:14px;color:#334155;line-height:1.75;margin:0">
       ต่ออายุแพ็กเกจตอนนี้เพื่อให้ประกาศของคุณแสดงต่อเนื่องโดยไม่มีสะดุด
@@ -455,6 +482,8 @@ export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<v
       ต่ออายุแพ็กเกจ
     </a>
   </div>
+
+  ${data.planTip ? planTip() : ''}
 
   <!-- Support -->
   <div style="margin:22px 32px 28px;padding-top:20px;border-top:1px solid #f1f5f9">
@@ -531,6 +560,8 @@ export async function sendFreeListingEnding(data: FreeEndingEmailData): Promise<
     </a>
   </div>
 
+  ${planTip()}
+
   <div style="margin:22px 32px 0;padding-top:18px;border-top:1px solid #f1f5f9">
     <p style="font-size:13px;color:#64748b;margin:0;line-height:1.7">
       Your free 3 months for "${title}" end on ${expiryEn}. So far: ${data.views.toLocaleString('en-GB')} views and ${data.enquiries.toLocaleString('en-GB')} enquiries.
@@ -557,28 +588,28 @@ export async function sendPackageExpiredAlert(data: ExpiryEmailData): Promise<vo
   if (!subject) return
 
   const pkgLabel  = data.packageType ? (PACKAGE_LABEL[data.packageType] ?? data.packageType) : 'แพ็กเกจของคุณ'
-  const expiryStr = new Date(data.expiresAt).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
+  const expiryStr = new Date(data.expiresAt).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' })
   const renewLink = data.renewUrl ?? 'https://spacesmate.com/owner-dashboard'
 
   const html = layout(`
   <!-- Header -->
   <div style="background:#02402e;padding:30px 32px 26px">
     <p style="color:#d97f11;font-size:11px;font-weight:700;margin:0 0 10px;text-transform:uppercase;letter-spacing:1.5px">SpacesMate</p>
-    <h1 style="color:#fff;font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.3">แพ็กเกจหมดอายุแล้ว</h1>
-    <p style="color:rgba(255,255,255,0.72);font-size:14px;margin:0">ประกาศของคุณถูกซ่อนชั่วคราว</p>
+    <h1 style="color:#fff;font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.3">ประกาศของคุณพักไว้แล้ว</h1>
+    <p style="color:rgba(255,255,255,0.72);font-size:14px;margin:0">ข้อมูลยังอยู่ครบ กดต่ออายุเพื่อให้กลับมาแสดง</p>
   </div>
 
   <!-- Alert banner -->
   <div style="background:#fef2f2;padding:14px 32px;border-bottom:1px solid #fecaca">
     <p style="font-size:13.5px;color:#991b1b;font-weight:600;margin:0">
-      แพ็กเกจ ${pkgLabel} หมดอายุเมื่อวันที่ ${expiryStr} — ประกาศของคุณไม่แสดงบนเว็บแล้ว
+      ${data.packageType === 'free' ? 'สิทธิ์' : 'แพ็กเกจ '}${pkgLabel} สิ้นสุดวันที่ ${expiryStr} — ประกาศพักไว้ ไม่แสดงบนเว็บ
     </p>
   </div>
 
   <!-- Body -->
   <div style="padding:24px 32px 0">
     ${data.listingTitle
-      ? `<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศ <strong style="color:#02402e">"${data.listingTitle}"</strong> ถูกซ่อนออกจากระบบค้นหาแล้ว ผู้เช่าจะไม่สามารถพบประกาศของคุณจนกว่าจะต่ออายุ</p>`
+      ? `<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศ <strong style="color:#02402e">"${escHtml(data.listingTitle)}"</strong> ถูกซ่อนออกจากระบบค้นหาแล้ว ผู้เช่าจะไม่สามารถพบประกาศของคุณจนกว่าจะต่ออายุ</p>`
       : '<p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">ประกาศของคุณถูกซ่อนออกจากระบบค้นหาแล้ว ผู้เช่าจะไม่สามารถพบประกาศของคุณจนกว่าจะต่ออายุ</p>'}
     <p style="font-size:14px;color:#334155;line-height:1.75;margin:0">
       ต่ออายุแพ็กเกจเพื่อให้ประกาศกลับมาแสดงทันที ข้อมูลทั้งหมดของคุณยังอยู่ครบถ้วน
@@ -589,7 +620,7 @@ export async function sendPackageExpiredAlert(data: ExpiryEmailData): Promise<vo
   <div style="padding:24px 32px 0;text-align:center">
     <a href="${renewLink}"
        style="display:inline-block;background:#02402e;color:#fff;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;text-decoration:none">
-      ต่ออายุเพื่อเผยแพร่อีกครั้ง
+      ต่ออายุประกาศ
     </a>
   </div>
 
@@ -599,6 +630,8 @@ export async function sendPackageExpiredAlert(data: ExpiryEmailData): Promise<vo
       ข้อมูลประกาศ รูปภาพ และรายละเอียดทั้งหมดยังคงอยู่ในระบบ — เพียงแค่ต่ออายุแพ็กเกจและประกาศจะกลับมาแสดงทันที
     </p>
   </div>
+
+  ${data.planTip ? planTip() : ''}
 
   <!-- Support -->
   <div style="margin:22px 32px 28px;padding-top:20px;border-top:1px solid #f1f5f9">
