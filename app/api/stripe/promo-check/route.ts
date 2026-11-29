@@ -9,7 +9,7 @@ import { promoUsedBy } from '@/lib/promo-redemption'
  * Check a promo code typed at /checkout and say what it takes off.
  *
  * The code itself lives in Stripe; this only looks it up so the page can show
- * "✓ ใช้โค้ด SM20 แล้ว ลด 20%" before the buyer leaves for Stripe. The
+ * "✓ ใช้โค้ด SM2026 แล้ว ลด 20%" before the buyer leaves for Stripe. The
  * payment routes look it up again and attach it to the session, and Stripe
  * enforces its rules (expiry, redemption limits) there. Once per account is
  * ours (lib/promo-redemption): Stripe has no such rule.

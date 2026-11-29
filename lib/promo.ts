@@ -30,11 +30,11 @@ export const DEFAULT_PROMO: CheckoutPromo = {
   // pay for the extension after the free 3 months. The expiry and the 20%
   // live on the Stripe coupon; this is only the wording.
   enabled: false,
-  code: 'SM20',
-  title_th: 'ลด 20% ทุกแพ็กเกจ',
-  title_en: '20% off any package',
-  note_th: 'ใช้ได้ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
-  note_en: 'Once per account, until 31 Mar 2027, including when you extend after the free 3 months',
+  code: 'SM2026',
+  title_th: 'ลด 20% การชำระครั้งแรก',
+  title_en: '20% off your first payment',
+  note_th: 'ใช้ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
+  note_en: 'Any package, once per account, until 31 Mar 2027, including when you extend after the free 3 months',
 }
 
 export function normalisePromo(raw: unknown): CheckoutPromo {

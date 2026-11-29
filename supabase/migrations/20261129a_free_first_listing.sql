@@ -57,18 +57,18 @@ GRANT ALL PRIVILEGES ON TABLE public.promo_redemptions TO service_role;
 GRANT ALL PRIVILEGES ON TABLE public.promo_redemptions TO postgres;
 
 -- New wording for the advertised code, switched OFF until the Founder has made
--- SM20 in Stripe and turns it on in Admin › ตั้งค่า › การชำระเงิน. Only touches
--- the row while it still holds SM299, so a later re-run cannot switch SM20 off.
+-- SM2026 in Stripe and turns it on in Admin › ตั้งค่า › การชำระเงิน. Only touches
+-- the row while it still holds SM299, so a later re-run cannot switch SM2026 off.
 UPDATE public.site_settings
 SET value = value || jsonb_build_object(
       'enabled',  false,
-      'code',     'SM20',
-      'title_th', 'ลด 20% ทุกแพ็กเกจ',
-      'title_en', '20% off any package',
-      'note_th',  'ใช้ได้ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
-      'note_en',  'Once per account, until 31 Mar 2027, including when you extend after the free 3 months'),
+      'code',     'SM2026',
+      'title_th', 'ลด 20% การชำระครั้งแรก',
+      'title_en', '20% off your first payment',
+      'note_th',  'ใช้ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี ถึง 31 มี.ค. 2570 รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
+      'note_en',  'Any package, once per account, until 31 Mar 2027, including when you extend after the free 3 months'),
     updated_at = now()
-WHERE key = 'checkout_promo' AND value->>'code' = 'SM299';
+WHERE key = 'checkout_promo' AND value->>'code' IN ('SM299', 'SM20');
 
 -- ── 4. Where each owner came from ────────────────────────────────────────────
 -- First touch before sign-up: { utm_source, utm_medium, utm_campaign,

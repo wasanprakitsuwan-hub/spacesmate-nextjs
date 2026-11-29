@@ -29,7 +29,7 @@ export const PRICING_T = {
 
     promoTitle: 'ประกาศแรกฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
-    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% ทุกแพ็กเกจ ใช้ได้ 1 ครั้งต่อบัญชี',
+    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% การชำระครั้งแรก (โค้ด SM2026) ใช้ได้ 1 ครั้งต่อบัญชี',
 
     includesTitle: 'ทุกแพ็กเกจได้',
     // What every package gets. Only what is true today (26 Oct 2026); the
@@ -94,7 +94,7 @@ export const PRICING_T = {
 
     promoTitle: 'First listing free for 3 months',
     promoUseCode: 'Use code',
-    promoDetail: 'at checkout — 20% off any package, once per account',
+    promoDetail: 'at checkout — 20% off your first payment (code SM2026), once per account',
 
     includesTitle: 'Every package includes',
     includes: [

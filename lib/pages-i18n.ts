@@ -320,7 +320,7 @@ export const SUBMIT_T = {
 
     promoTitle: 'ประกาศแรกฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
-    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% ทุกแพ็กเกจ ใช้ได้ 1 ครั้งต่อบัญชี',
+    promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% การชำระครั้งแรก (โค้ด SM2026) ใช้ได้ 1 ครั้งต่อบัญชี',
 
     recommended: 'แนะนำ',
     baht: 'บาท',
@@ -428,7 +428,7 @@ export const SUBMIT_T = {
 
     promoTitle: 'First listing free for 3 months',
     promoUseCode: 'Use code',
-    promoDetail: 'at checkout — 20% off any package, once per account',
+    promoDetail: 'at checkout — 20% off your first payment (code SM2026), once per account',
 
     recommended: 'Recommended',
     baht: 'baht',

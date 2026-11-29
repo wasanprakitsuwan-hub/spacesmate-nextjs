@@ -485,7 +485,7 @@ function PaymentSettings() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
           <div style={{ gridColumn: '1 / -1', maxWidth: 260 }}>
             <label style={labelStyle}>โค้ด (ตรงกับ Promotion code ใน Stripe)</label>
-            <input value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="SM20" style={inputStyle} />
+            <input value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="SM2026" style={inputStyle} />
           </div>
           <div>
             <label style={labelStyle}>หัวข้อ (ไทย)</label>
