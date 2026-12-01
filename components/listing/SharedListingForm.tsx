@@ -1208,7 +1208,7 @@ export function VideoUploadZone({ videoUrl, onVideoChange, packageType, locale =
 // ── Listing Form Fields (master form component) ────────────────────────────────
 export function ListingFormFields({
   form, onChange, onAmenityToggle, onImagesChange,
-  isPublicUpload = false, isAdmin = false, isMobile = false, locale = 'th', step,
+  isPublicUpload = false, isAdmin = false, isMobile = false, locale = 'th', step, hidePackage = false,
 }: {
   form: FormState
   onChange: (k: string, v: any) => void
@@ -1218,6 +1218,8 @@ export function ListingFormFields({
   isPublicUpload?: boolean
   /** Admin screen — shows the package selector and the read-only slug */
   isAdmin?: boolean
+  /** Admin listing for an owner: the package is always the free 3 months, so no selector. */
+  hidePackage?: boolean
   /** Single-column grids on narrow screens */
   isMobile?: boolean
   /**
@@ -1255,7 +1257,7 @@ export function ListingFormFields({
   const g2: React.CSSProperties = { display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }
 
   // Admin picks the package directly; everyone else sees what was bought.
-  const PackageSelector = isAdmin ? (
+  const PackageSelector = isAdmin && !hidePackage ? (
     <div style={{ marginBottom: 16 }}>
       <label style={SLBL}>{t.listingPackage} (Admin)</label>
       <select value={form.package_type} onChange={e => onChange('package_type', e.target.value)} style={SINP}>

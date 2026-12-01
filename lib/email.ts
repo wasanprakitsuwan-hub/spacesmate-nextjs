@@ -118,6 +118,23 @@ function planTip(): string {
   </div>`
 }
 
+/**
+ * For an owner whose account the admin made (lib/owner-claim): what the
+ * account is for, and that the button below sets their password first.
+ */
+function claimNote(): string {
+  return `
+  <div style="margin:20px 32px 0;padding:16px 20px;background:#fff8ee;border-radius:12px;border:1.5px solid #f3dcb8">
+    <p style="font-size:14px;font-weight:700;color:#02402e;margin:0 0 6px">ตั้งรหัสผ่านก่อน แล้วต่ออายุได้ทันที</p>
+    <p style="font-size:13.5px;color:#334155;line-height:1.7;margin:0">
+      ทีม SpacesMate เปิดบัญชีให้คุณด้วยอีเมลนี้ตอนลงประกาศ กดปุ่มด้านล่างเพื่อตั้งรหัสผ่าน แล้วระบบจะพาไปหน้าต่ออายุ
+    </p>
+    <p style="font-size:12.5px;color:#64748b;line-height:1.6;margin:8px 0 0">
+      We opened a SpacesMate account for you with this email when we listed your room. The button below lets you set a password, then takes you to extend.
+    </p>
+  </div>`
+}
+
 const SOURCE_LABEL: Record<string, string> = {
   public_submit:   'แบบฟอร์มสาธารณะ + ชำระผ่าน Stripe',
   owner_dashboard: 'Owner Dashboard',
@@ -433,6 +450,12 @@ export interface ExpiryEmailData {
   renewUrl?:     string | null
   /** Add the auto-renew / pay-yearly box. False for owners already on auto-renew. */
   planTip?:      boolean
+  /**
+   * The admin made this owner's account and they have not set a password yet
+   * (lib/owner-claim). The button goes through the claim page, then on to
+   * renewUrl, because extending needs a signed-in account.
+   */
+  claimUrl?:     string | null
 }
 
 export async function sendPackageExpiringAlert(data: ExpiryEmailData): Promise<void> {
@@ -514,6 +537,8 @@ export interface FreeEndingEmailData {
   views:        number
   enquiries:    number
   extendUrl:    string
+  /** Unclaimed admin-made account: set a password first (see ExpiryEmailData.claimUrl). */
+  claimUrl?:    string | null
 }
 
 export async function sendFreeListingEnding(data: FreeEndingEmailData): Promise<boolean> {
@@ -553,10 +578,12 @@ export async function sendFreeListingEnding(data: FreeEndingEmailData): Promise<
     </p>
   </div>
 
+  ${data.claimUrl ? claimNote() : ''}
+
   <div style="padding:24px 32px 0;text-align:center">
-    <a href="${data.extendUrl}"
+    <a href="${data.claimUrl || data.extendUrl}"
        style="display:inline-block;background:#d97f11;color:#fff;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;text-decoration:none">
-      ต่ออายุประกาศ
+      ${data.claimUrl ? 'ตั้งรหัสผ่านและต่ออายุ' : 'ต่ออายุประกาศ'}
     </a>
   </div>
 
@@ -574,6 +601,104 @@ export async function sendFreeListingEnding(data: FreeEndingEmailData): Promise<
       ต้องการความช่วยเหลือ ติดต่อเราได้ที่<br>
       <a href="mailto:support@spacesmate.com" style="color:#048c73;text-decoration:none">support@spacesmate.com</a>
       &nbsp;·&nbsp; LINE: <strong style="color:#334155">@spacesmate</strong>
+    </p>
+  </div>`)
+
+  return sendEmail([data.contactEmail], subject, html)
+}
+
+// ── 4c. The admin listed a room for its owner ─────────────────────────────────
+//
+// Founder, 1 Dec 2026: sent the moment the admin publishes a listing on an
+// owner's behalf (Admin › จัดการประกาศ › ลงประกาศแทนเจ้าของ), so the first
+// thing the owner hears from us is "it is live", not a reminder 2.5 months
+// later. Carries the claim link while the account has no password.
+
+export interface ListedForOwnerEmailData {
+  contactEmail: string
+  ownerName?:   string | null
+  listingTitle: string | null
+  listingUrl:   string | null
+  /** End of the free term; null when it was saved as a draft instead. */
+  expiresAt:    string | null
+  /** Set while the account still needs a password (lib/owner-claim). */
+  claimUrl?:    string | null
+  dashboardUrl: string
+}
+
+export async function sendListedForOwner(data: ListedForOwnerEmailData): Promise<boolean> {
+  if (!data.contactEmail) return false
+  const subject = await ownerSubject('listed_for_owner', { title: data.listingTitle ?? 'ประกาศของคุณ' })
+  if (!subject) return false
+
+  const title = data.listingTitle ? escHtml(data.listingTitle) : 'ห้องของคุณ'
+  const name = data.ownerName?.trim() ? escHtml(data.ownerName.trim()) : ''
+  const live = !!data.expiresAt
+  const dateTh = data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' }) : ''
+  const dateEn = data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('en-GB', { timeZone: 'Asia/Bangkok', year: 'numeric', month: 'long', day: 'numeric' }) : ''
+
+  const html = layout(`
+  <div style="background:#02402e;padding:30px 32px 26px">
+    <p style="color:#d97f11;font-size:11px;font-weight:700;margin:0 0 10px;text-transform:uppercase;letter-spacing:1.5px">SpacesMate</p>
+    <h1 style="color:#fff;font-size:22px;font-weight:700;margin:0 0 6px;line-height:1.3">${live ? 'ประกาศของคุณขึ้นเว็บแล้ว' : 'เราเตรียมประกาศของคุณไว้แล้ว'}</h1>
+    <p style="color:rgba(255,255,255,0.72);font-size:14px;margin:0">${live ? `"${title}" แสดงฟรี 3 เดือน ถึงวันที่ ${dateTh}` : `"${title}"`}</p>
+  </div>
+
+  <div style="padding:24px 32px 0">
+    <p style="font-size:14px;color:#334155;line-height:1.75;margin:0 0 12px">
+      ${name ? `สวัสดีคุณ${name}<br>` : ''}ทีม SpacesMate ลงประกาศห้องของคุณบน spacesmate.com ตามที่ได้ตกลงกันไว้
+      ${live
+        ? 'ผู้เช่าเห็นประกาศได้แล้วตอนนี้ และติดต่อคุณได้โดยตรงทางเบอร์โทรหรือ LINE ในประกาศ ไม่มีค่าใช้จ่ายตลอด 3 เดือน ไม่ต้องผูกบัตร'
+        : 'ประกาศบันทึกไว้เป็นฉบับร่าง ทีมงานจะติดต่อคุณเพื่อเผยแพร่'}
+    </p>
+  </div>
+
+  ${data.listingUrl && live ? `
+  <div style="padding:12px 32px 0;text-align:center">
+    <a href="${data.listingUrl}"
+       style="display:inline-block;background:#02402e;color:#fff;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;text-decoration:none">
+      ดูประกาศของคุณ
+    </a>
+  </div>` : ''}
+
+  <div style="margin:22px 32px 0;padding:18px 20px;background:#f0f7f4;border-radius:12px;border:1.5px solid #d5e8e0">
+    ${data.claimUrl ? `
+    <p style="font-size:14px;font-weight:700;color:#02402e;margin:0 0 6px">รับบัญชีของคุณ (เมื่อไหร่ก็ได้)</p>
+    <p style="font-size:13.5px;color:#334155;line-height:1.7;margin:0 0 14px">
+      เราเปิดบัญชี SpacesMate ให้คุณด้วยอีเมลนี้ ตั้งรหัสผ่านเพื่อเข้าแดชบอร์ด แก้ไขรายละเอียดและรูป ดูยอดผู้เข้าชม และต่ออายุเมื่อครบ 3 เดือน
+      ลิงก์นี้ใช้ได้ 180 วัน
+    </p>
+    <a href="${data.claimUrl}"
+       style="display:inline-block;background:#d97f11;color:#fff;font-size:14px;font-weight:700;padding:11px 26px;border-radius:10px;text-decoration:none">
+      ตั้งรหัสผ่าน
+    </a>` : `
+    <p style="font-size:14px;font-weight:700;color:#02402e;margin:0 0 6px">ดูแลประกาศในแดชบอร์ดของคุณ</p>
+    <p style="font-size:13.5px;color:#334155;line-height:1.7;margin:0 0 14px">
+      ประกาศนี้อยู่ในบัญชีของคุณแล้ว เข้าสู่ระบบด้วยอีเมลนี้เพื่อแก้ไข ดูยอดผู้เข้าชม หรือต่ออายุ
+    </p>
+    <a href="${data.dashboardUrl}"
+       style="display:inline-block;background:#d97f11;color:#fff;font-size:14px;font-weight:700;padding:11px 26px;border-radius:10px;text-decoration:none">
+      เข้าสู่แดชบอร์ด
+    </a>`}
+  </div>
+
+  <div style="margin:22px 32px 0;padding-top:18px;border-top:1px solid #f1f5f9">
+    <p style="font-size:13px;color:#64748b;margin:0;line-height:1.7">
+      ${live
+        ? `The SpacesMate team has listed "${title}" for you, as agreed. It is live now, free for 3 months until ${dateEn}, and tenants contact you directly.`
+        : `The SpacesMate team has prepared a listing for "${title}", as agreed. It is saved as a draft for now.`}
+      ${data.claimUrl
+        ? 'We opened a SpacesMate account for you with this email: set a password any time to edit the listing, see its views and extend it.'
+        : 'Sign in with this email to edit it, see its views or extend it.'}
+    </p>
+  </div>
+
+  <div style="margin:18px 32px 28px;padding-top:18px;border-top:1px solid #f1f5f9">
+    <p style="font-size:13px;color:#94a3b8;margin:0;line-height:1.75">
+      หากคุณไม่ได้ตกลงให้เราลงประกาศ แจ้งเราได้ที่
+      <a href="mailto:support@spacesmate.com" style="color:#048c73;text-decoration:none">support@spacesmate.com</a>
+      หรือ LINE <strong style="color:#334155">@spacesmate</strong> เราจะลบประกาศและบัญชีให้ทันที<br>
+      If you did not agree to this listing, tell us and we will remove it and the account straight away.
     </p>
   </div>`)
 
@@ -616,11 +741,13 @@ export async function sendPackageExpiredAlert(data: ExpiryEmailData): Promise<vo
     </p>
   </div>
 
+  ${data.claimUrl ? claimNote() : ''}
+
   <!-- CTA -->
   <div style="padding:24px 32px 0;text-align:center">
-    <a href="${renewLink}"
+    <a href="${data.claimUrl || renewLink}"
        style="display:inline-block;background:#02402e;color:#fff;font-size:14px;font-weight:700;padding:13px 32px;border-radius:10px;text-decoration:none">
-      ต่ออายุประกาศ
+      ${data.claimUrl ? 'ตั้งรหัสผ่านและต่ออายุ' : 'ต่ออายุประกาศ'}
     </a>
   </div>
 

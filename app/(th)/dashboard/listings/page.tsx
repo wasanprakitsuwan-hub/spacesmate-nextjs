@@ -810,10 +810,34 @@ function VideoUploadZone({ videoUrl, onVideoChange, packageType }: { videoUrl: s
 // (Apartment uses the full RentalChargesSection which also covers utilities.)
 // ── Submit data serializer (shared between Create and Edit) ───────────────────
 // ── Form Fields (all 9 sections) ──────────────────────────────────────────────
-function CreateDrawer({ onClose, onCreated, initialData }: { onClose: () => void; onCreated: () => void; initialData?: Partial<ListingFormState> }) {
+/** What came back from listing for an owner, shown before the drawer closes. */
+type ForOwnerResult = {
+  email: string
+  created: boolean
+  published: boolean
+  expires_at: string | null
+  blocked: string | null
+  email_sent: boolean
+  slug: string | null
+}
+
+const BLOCK_REASON: Record<string, string> = {
+  phone_used: 'เบอร์โทรนี้เคยใช้สิทธิ์ลงฟรี 3 เดือนกับบัญชีอื่นแล้ว',
+  no_free_slot: 'บัญชีนี้ใช้สิทธิ์ลงฟรีไปแล้ว หรือสมัครก่อนเริ่มโปรฟรี 3 เดือน',
+  free_review: 'ประกาศรอตรวจสอบ',
+  email_unverified: 'อีเมลยังไม่ยืนยัน',
+}
+
+function CreateDrawer({ onClose, onCreated, initialData, forOwner = false }: { onClose: () => void; onCreated: () => void; initialData?: Partial<ListingFormState>; forOwner?: boolean }) {
   const [saving, setSaving] = useState(false)
   const [error,  setError]  = useState('')
   const [form,   setForm]   = useState<ListingFormState>({ ...BLANK_FORM, ...initialData })
+  // Listing for an owner (Founder, 1 Dec 2026): whose listing it is, and their consent.
+  const [ownerEmail,   setOwnerEmail]   = useState('')
+  const [ownerName,    setOwnerName]    = useState('')
+  const [consent,      setConsent]      = useState(false)
+  const [consentNote,  setConsentNote]  = useState('')
+  const [result,       setResult]       = useState<ForOwnerResult | null>(null)
 
   function setF(k: string, v: any) {
     setForm(f => {
@@ -850,6 +874,10 @@ function CreateDrawer({ onClose, onCreated, initialData }: { onClose: () => void
     } else {
       if (!form.price_from) validErr = 'กรุณากรอกราคาเริ่มต้น'
     }
+    if (forOwner && !validErr) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ownerEmail.trim())) validErr = 'กรุณากรอกอีเมลเจ้าของให้ถูกต้อง'
+      else if (!consent) validErr = 'กรุณายืนยันว่าเจ้าของยินยอมให้ลงประกาศ'
+    }
     if (validErr) { setError(validErr); return }
 
     setSaving(true); setError('')
@@ -857,6 +885,39 @@ function CreateDrawer({ onClose, onCreated, initialData }: { onClose: () => void
       const supabase = createBrowserClient()
       const { data: { session } } = await supabase.auth.getSession()
       const extra = prepareSubmitData(form)
+      if (forOwner) {
+        const res = await fetch('/api/dashboard/listings/for-owner', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+          body: JSON.stringify({
+            ...form,
+            ...extra,
+            slug: form.slug.trim() || '',
+            bedrooms:  parseInt(form.bedrooms),
+            bathrooms: parseInt(form.bathrooms),
+            lat: form.lat ? parseFloat(form.lat) : null,
+            lng: form.lng ? parseFloat(form.lng) : null,
+            owner_email:   ownerEmail.trim(),
+            owner_name:    ownerName.trim(),
+            owner_consent: consent,
+            consent_note:  consentNote.trim(),
+          }),
+        })
+        const d = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(d.message || d.error || 'Failed')
+        setResult({
+          email: ownerEmail.trim().toLowerCase(),
+          created: !!d.owner?.created,
+          published: !!d.published,
+          expires_at: d.expires_at ?? null,
+          blocked: d.blocked ?? null,
+          email_sent: !!d.email_sent,
+          slug: d.listing?.slug ?? null,
+        })
+        onCreated()
+        setSaving(false)
+        return
+      }
       const res = await fetch('/api/dashboard/listings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
@@ -878,16 +939,86 @@ function CreateDrawer({ onClose, onCreated, initialData }: { onClose: () => void
     setSaving(false)
   }
 
+  if (forOwner && result) {
+    return <ForOwnerDone result={result} onClose={onClose} />
+  }
+
+  const ownerCard = forOwner ? (
+    <div style={{ ...CARD, maxWidth: 900, padding: '20px 24px', marginBottom: 16, borderColor: '#f3dcb8', background: '#fffaf2' }}>
+      <h2 style={{ fontSize: 16, fontWeight: 600, color: C.green, margin: '0 0 4px' }}>เจ้าของประกาศ</h2>
+      <p style={{ fontSize: 13, color: C.muted, margin: '0 0 16px', lineHeight: 1.6 }}>
+        ประกาศจะอยู่ในบัญชีของเจ้าของ ใช้สิทธิ์ลงฟรี 3 เดือนของบัญชีนั้น (ไม่ต้องรอตรวจสอบ)
+        ถ้ายังไม่มีบัญชี ระบบจะเปิดให้ แล้วส่งอีเมลแจ้งว่าประกาศขึ้นแล้ว พร้อมลิงก์ตั้งรหัสผ่าน
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 14 }}>
+        <div>
+          <label htmlFor="owner-email" style={SLBL}>อีเมลเจ้าของ *</label>
+          <input id="owner-email" type="email" value={ownerEmail} onChange={e => { setOwnerEmail(e.target.value); setError('') }}
+            placeholder="owner@example.com" style={SINP} autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor="owner-name" style={SLBL}>ชื่อเจ้าของ</label>
+          <input id="owner-name" value={ownerName} onChange={e => setOwnerName(e.target.value)}
+            placeholder="ใช้ทักทายในอีเมล" style={SINP} />
+        </div>
+      </div>
+      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer', fontSize: 14, color: C.ink, lineHeight: 1.55, marginBottom: 12 }}>
+        <input type="checkbox" checked={consent} onChange={e => { setConsent(e.target.checked); setError('') }}
+          style={{ width: 18, height: 18, accentColor: C.green, marginTop: 2, flexShrink: 0 }} />
+        <span>เจ้าของยินยอมให้ SpacesMate ลงประกาศนี้ และส่งอีเมลถึงอีเมลข้างต้นแล้ว *</span>
+      </label>
+      <div>
+        <label htmlFor="consent-note" style={SLBL}>ยินยอมทางไหน (ไม่บังคับ)</label>
+        <input id="consent-note" value={consentNote} onChange={e => setConsentNote(e.target.value)}
+          placeholder="เช่น LINE 1 ธ.ค., โทรคุยกับคุณสมชาย" style={SINP} maxLength={300} />
+      </div>
+    </div>
+  ) : null
+
   return (
     <ListingDrawer
-      title="เพิ่มประกาศใหม่" subtitle="ประกาศจะเผยแพร่ทันทีบนเว็บไซต์"
+      title={forOwner ? 'ลงประกาศแทนเจ้าของ' : 'เพิ่มประกาศใหม่'}
+      subtitle={forOwner ? 'ฟรี 3 เดือน ประกาศอยู่ในบัญชีเจ้าของ' : 'ประกาศจะเผยแพร่ทันทีบนเว็บไซต์'}
       form={form} setF={setF} toggleAmenity={toggleAmenity}
       onImagesChange={imgs => setForm(f => ({ ...f, images: imgs }))}
       onRoomTypesChange={rows => setForm(f => ({ ...f, room_types: rows }))}
       saving={saving} error={error} isAdmin={true}
       onClose={onClose} onSubmit={handleSubmit}
-      submitLabel="เผยแพร่ประกาศ"
+      submitLabel={forOwner ? 'ลงประกาศและส่งอีเมลถึงเจ้าของ' : 'เผยแพร่ประกาศ'}
+      topSlot={ownerCard} hidePackage={forOwner}
     />
+  )
+}
+
+function ForOwnerDone({ result, onClose }: { result: ForOwnerResult; onClose: () => void }) {
+  const until = result.expires_at
+    ? new Date(result.expires_at).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' })
+    : ''
+  const lines: string[] = [
+    result.created ? `เปิดบัญชีใหม่ให้ ${result.email} แล้ว (ยังไม่มีรหัสผ่าน)` : `ใช้บัญชีเดิมของ ${result.email}`,
+    result.published
+      ? `ประกาศขึ้นเว็บแล้ว ฟรีถึง ${until}`
+      : `บันทึกเป็นฉบับร่าง ยังไม่ขึ้นเว็บ: ${BLOCK_REASON[result.blocked ?? ''] ?? result.blocked ?? ''} ให้เลือกแพ็กเกจในหน้าแก้ไขประกาศถ้าต้องการให้ขึ้นเว็บ`,
+    result.email_sent ? 'ส่งอีเมลถึงเจ้าของแล้ว' : 'ส่งอีเมลไม่สำเร็จ หรือปิดอีเมลนี้ไว้ในตั้งค่า แจ้งเจ้าของทาง LINE แทน',
+  ]
+  return (
+    <div role="dialog" aria-label="ลงประกาศแทนเจ้าของแล้ว"
+      style={{ position: 'fixed', inset: 0, zIndex: 210, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div style={{ ...CARD, background: C.white, maxWidth: 480, width: '100%', padding: '24px 26px' }}>
+        <h2 style={{ fontSize: 19, fontWeight: 600, color: C.green, margin: '0 0 14px' }}>
+          {result.published ? 'ลงประกาศแทนเจ้าของแล้ว' : 'บันทึกประกาศแล้ว (ยังไม่ขึ้นเว็บ)'}
+        </h2>
+        <ul style={{ margin: '0 0 20px', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: C.ink, lineHeight: 1.6 }}>
+          {lines.map(l => <li key={l}>{l}</li>)}
+        </ul>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          {result.published && result.slug && (
+            <a href={`/property/${result.slug}`} target="_blank" rel="noopener noreferrer" style={{ ...SMALL_BTN, padding: '9px 18px', fontSize: 14, textDecoration: 'none' }}>ดูประกาศ</a>
+          )}
+          <button type="button" onClick={onClose} style={{ ...PRIMARY_SMALL, padding: '9px 18px', fontSize: 14 }}>เสร็จแล้ว</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -1061,7 +1192,7 @@ const DRAWER_TABS = [
   { id: 'lf-s8', label: 'รูปภาพ' },
 ]
 
-function ListingDrawer({ title, subtitle, form, setF, toggleAmenity, onImagesChange, onRoomTypesChange, saving, error, isAdmin, onClose, onSubmit, submitLabel }: {
+function ListingDrawer({ title, subtitle, form, setF, toggleAmenity, onImagesChange, onRoomTypesChange, saving, error, isAdmin, onClose, onSubmit, submitLabel, topSlot, hidePackage }: {
   title: string; subtitle: string
   form: ListingFormState
   setF: (k: string, v: any) => void
@@ -1073,6 +1204,9 @@ function ListingDrawer({ title, subtitle, form, setF, toggleAmenity, onImagesCha
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
   submitLabel: string
+  /** Shown above the form card (listing for an owner: whose listing it is). */
+  topSlot?: React.ReactNode
+  hidePackage?: boolean
 }) {
   const w        = useWindowWidth()
   const isMobile = w < 768
@@ -1126,11 +1260,12 @@ function ListingDrawer({ title, subtitle, form, setF, toggleAmenity, onImagesCha
 
       {/* Form body */}
       <form ref={formRef} onSubmit={onSubmit} style={{ flex: 1, overflowY: 'auto', padding: `20px ${padX}px 28px` }}>
+        {topSlot}
         <div style={{ ...CARD, maxWidth: 900, padding: isMobile ? '18px 16px' : '24px 28px' }}>
           <SharedListingFormFields
             form={form} onChange={setF} onAmenityToggle={toggleAmenity}
             onImagesChange={onImagesChange}
-            isAdmin={isAdmin} isMobile={isMobile}
+            isAdmin={isAdmin} isMobile={isMobile} hidePackage={hidePackage}
           />
           {error && (
             <div role="alert" style={{ background: '#fbe9e7', border: '1px solid #f1c4bd', borderRadius: RADIUS, padding: '10px 14px', marginTop: 8, fontSize: 13, color: DANGER, whiteSpace: 'pre-wrap' }}>
@@ -1400,6 +1535,7 @@ function PublishedTab({ refreshKey, statusFilter, onStatusFilter, counts, onCoun
 
 export default function ListingsPage() {
   const [showCreate, setShowCreate] = useState(false)
+  const [showForOwner, setShowForOwner] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const [statusFilter, setStatusFilter] = useState<StateFilter>('')
   const [counts, setCounts] = useState<Record<ListingState | 'all', number>>({ all: 0, active: 0, hidden: 0, soon: 0, expired: 0 })
@@ -1420,9 +1556,14 @@ export default function ListingsPage() {
           <h1 style={{ fontSize: 26, fontWeight: 600, margin: 0, color: C.green }}>จัดการประกาศ</h1>
           <span style={{ fontSize: 13, color: C.muted }}>ประกาศทั้งหมดบนเว็บ</span>
         </div>
-        <button type="button" onClick={() => setShowCreate(true)} style={{ ...PRIMARY_SMALL, padding: '9px 16px', fontSize: 14 }}>
-          เพิ่มประกาศใหม่
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setShowForOwner(true)} style={{ ...SMALL_BTN, padding: '9px 16px', fontSize: 14 }}>
+            ลงประกาศแทนเจ้าของ
+          </button>
+          <button type="button" onClick={() => setShowCreate(true)} style={{ ...PRIMARY_SMALL, padding: '9px 16px', fontSize: 14 }}>
+            เพิ่มประกาศใหม่
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -1442,6 +1583,14 @@ export default function ListingsPage() {
       {showCreate && (
         <CreateDrawer
           onClose={() => setShowCreate(false)}
+          onCreated={() => setRefreshKey(k => k + 1)}
+        />
+      )}
+      {showForOwner && (
+        <CreateDrawer
+          forOwner
+          initialData={{ package_type: 'standard' }}
+          onClose={() => setShowForOwner(false)}
           onCreated={() => setRefreshKey(k => k + 1)}
         />
       )}

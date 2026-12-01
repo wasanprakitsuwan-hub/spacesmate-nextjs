@@ -137,6 +137,14 @@ export async function claimSlotDetailed(
   supabase: SupabaseClient,
   userId: string,
   propertyId: string,
+  opts: {
+    /**
+     * The admin listed this room for its owner (lib/owner-claim). The admin
+     * knows the owner, so the email-code proof and the same-room duplicate
+     * hold are skipped. One free listing per phone number still applies.
+     */
+    adminListed?: boolean
+  } = {},
 ): Promise<{ slot: Slot | null; blocked?: ClaimBlock }> {
   // Already in a slot? Publishing twice should be harmless, not double-charged.
   // This is also what re-publishing after a take-down hits: the slot stayed
@@ -165,7 +173,7 @@ export async function claimSlotDetailed(
   let fingerprint: { hashes: string[]; spot: Spot | null } | null = null
   const isWelcome = free.source === 'welcome' && free.expires_at === null
   if (isWelcome) {
-    if (!(await isOwnerVerified(userId))) return { slot: null, blocked: 'email_unverified' }
+    if (!opts.adminListed && !(await isOwnerVerified(userId))) return { slot: null, blocked: 'email_unverified' }
     const [{ data: listing }, { data: profile }] = await Promise.all([
       supabase.from('properties').select('contact_phone').eq('id', propertyId).maybeSingle(),
       supabase.from('user_profiles').select('phone').eq('id', userId).maybeSingle(),
@@ -192,8 +200,9 @@ export async function claimSlotDetailed(
         .maybeSingle()
       const review = (full as { free_review?: string | null } | null)?.free_review ?? null
       if (review === 'pending' || review === 'rejected') return { slot: null, blocked: 'free_review' }
-      if (review === 'approved') {
-        // The Founder looked and said yes. Record it so the next copy still matches.
+      if (review === 'approved' || opts.adminListed) {
+        // The Founder looked and said yes, or listed it themselves. Record it
+        // so the next copy still matches.
         fingerprint = { hashes: await photoHashes(full?.images), spot: spotOf(full) }
       } else {
         const dup = await findFreeDuplicate(supabase, userId, full)
