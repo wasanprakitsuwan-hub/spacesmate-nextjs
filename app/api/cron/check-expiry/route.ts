@@ -10,7 +10,9 @@
 //   2. Expire stale listings — finds approved listings past their expires_at,
 //                              sends sendPackageExpiredAlert, sets status = 'expired'
 //   2b. Free first listing    — one email 14 days before the free 3 months end,
-//                              with the listing's views and enquiries
+//                              with the listing's views and enquiries, and a
+//                              set-a-password link when the admin made the
+//                              account and the owner has not claimed it
 //   2c. Paid listings         — "ends in 7 days" email for one-time packages
 //                              (auto-renew skipped: the card renews it)
 //   3. Expire slots           — the listing is paused (listing_status 'expired',
@@ -26,6 +28,7 @@ import { createServerClient } from '@/lib/supabase'
 import { sendPackageExpiringAlert, sendPackageExpiredAlert, sendFreeListingEnding } from '@/lib/email'
 import { getFreeListingConfig, FREE_LISTING_REMINDER_DAYS } from '@/lib/free-listing'
 import { stripe } from '@/lib/stripe'
+import { claimLinkIfUnclaimed } from '@/lib/owner-claim'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** Where an owner's emails go: the account address, else the listing's contact address. */
@@ -204,13 +207,16 @@ export async function GET(req: NextRequest) {
 
         const to = profile?.email || listing?.contact_email
         if (to) {
+          const extendPath = `/checkout?extend=${encodeURIComponent(slot.property_id)}`
           await sendFreeListingEnding({
             contactEmail: to,
             listingTitle: listing?.title_th ?? null,
             expiresAt:    slot.expires_at,
             views,
             enquiries,
-            extendUrl:    `${siteUrl}/checkout?extend=${encodeURIComponent(slot.property_id)}`,
+            extendUrl:    `${siteUrl}${extendPath}`,
+            // Listed by the admin and never claimed: set a password, then extend.
+            claimUrl:     await claimLinkIfUnclaimed(supabase, slot.user_id, { siteUrl, next: extendPath }),
           })
         }
         // Marked even when no address or the email switch is off: one try only.
@@ -319,14 +325,16 @@ export async function GET(req: NextRequest) {
             ? { to: null, name: null, title: null }
             : await ownerContact(supabase, slot.user_id, slot.property_id)
           if (who.to) {
+            const extendPath = `/checkout?extend=${encodeURIComponent(slot.property_id)}`
             await sendPackageExpiredAlert({
               contactEmail: who.to,
               contactName:  who.name,
               packageType:  slot.source === 'welcome' ? 'free' : (slot.package_type ?? null),
               expiresAt:    slot.expires_at,
               listingTitle: who.title,
-              renewUrl:     `${siteUrl}/checkout?extend=${encodeURIComponent(slot.property_id)}`,
+              renewUrl:     `${siteUrl}${extendPath}`,
               planTip:      true,
+              claimUrl:     await claimLinkIfUnclaimed(supabase, slot.user_id, { siteUrl, next: extendPath }),
             })
           }
         } catch (err) {

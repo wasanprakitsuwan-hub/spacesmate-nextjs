@@ -124,7 +124,7 @@ export function normaliseAlertEmails(v: unknown): AlertEmails {
 
 // ── Owner emails (key: email_templates) ──────────────────────────────────────
 
-export type EmailKey = 'listing_live' | 'payment_success' | 'expiring_7d' | 'expired' | 'free_ending_14d'
+export type EmailKey = 'listing_live' | 'payment_success' | 'expiring_7d' | 'expired' | 'free_ending_14d' | 'listed_for_owner'
 
 export interface EmailTemplate {
   id: EmailKey
@@ -145,6 +145,7 @@ export const EMAIL_TEMPLATE_INFO: Record<EmailKey, { name: string; trigger: stri
   expiring_7d:     { name: 'แพ็กเกจใกล้หมดอายุ (7 วัน)', trigger: '7 วันก่อนแพ็กเกจที่ชำระแบบครั้งเดียวหมด (ไม่ส่งให้ประกาศที่ต่ออายุอัตโนมัติ)', vars: '' },
   expired:         { name: 'ประกาศพักไว้ (แพ็กเกจหมด)',            trigger: 'วันที่ประกาศถูกพักเพราะแพ็กเกจหรือสิทธิ์ลงฟรีหมด', vars: '' },
   free_ending_14d: { name: 'ประกาศฟรีใกล้ครบ 3 เดือน (14 วัน)', trigger: '14 วันก่อนครบสิทธิ์ลงประกาศแรกฟรี พร้อมยอดผู้เข้าชมและการติดต่อ', vars: '{title} = ชื่อประกาศ' },
+  listed_for_owner: { name: 'แอดมินลงประกาศให้เจ้าของ', trigger: 'เมื่อแอดมินลงประกาศแทนเจ้าของ พร้อมลิงก์ตั้งรหัสผ่านเพื่อรับบัญชี', vars: '{title} = ชื่อประกาศ' },
 }
 
 export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
@@ -153,6 +154,7 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   { id: 'expiring_7d',     subject: 'แพ็กเกจของคุณจะหมดอายุใน 7 วัน — SpacesMate',  enabled: true },
   { id: 'expired',         subject: 'ประกาศของคุณพักไว้แล้ว — กดต่ออายุเพื่อแสดงอีกครั้ง', enabled: true },
   { id: 'free_ending_14d', subject: 'อีก 14 วัน ครบ 3 เดือนฟรี — {title}',             enabled: true },
+  { id: 'listed_for_owner', subject: 'ประกาศของคุณขึ้นบน SpacesMate แล้ว ฟรี 3 เดือน — {title}', enabled: true },
 ]
 
 /**

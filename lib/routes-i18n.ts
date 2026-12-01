@@ -44,6 +44,7 @@ const EN_STATIC = new Set([
   '/manage',
   '/login',
   '/reset-password',
+  '/claim',
   '/owner-dashboard',
   '/owner-dashboard/profile',
   '/privacy',
