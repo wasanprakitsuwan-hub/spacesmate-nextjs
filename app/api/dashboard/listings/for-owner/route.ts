@@ -59,8 +59,9 @@ export async function POST(req: NextRequest) {
       create_failed: 'สร้างบัญชีเจ้าของไม่สำเร็จ',
     }[owner.error]
     console.error('[for-owner] owner lookup failed —', owner.error, owner.detail ?? '')
-    // The reason from Supabase goes to the admin too, so a failure can be traced from the screen.
-    const full = owner.detail && owner.error === 'create_failed' ? `${message} (${owner.detail})` : message
+    // Founder, 4 Dec 2026: common causes in plain Thai, plus Supabase's own
+    // words, so a failure can be understood from the screen.
+    const full = owner.error === 'create_failed' ? `${message}: ${explainCreateError(owner.detail)}` : message
     return NextResponse.json({ error: owner.error, message: full }, { status: owner.error === 'not_owner_account' ? 409 : 500 })
   }
 
@@ -150,4 +151,20 @@ export async function POST(req: NextRequest) {
     blocked,
     email_sent: emailSent,
   })
+}
+
+/** Supabase's reason for refusing a new sign-in, in plain Thai where we know it. */
+function explainCreateError(detail: string | undefined): string {
+  const d = (detail ?? '').toLowerCase()
+  let why = 'ไม่ทราบสาเหตุ'
+  if (/already (been )?registered|email_exists|already exists/.test(d)) {
+    why = 'อีเมลนี้มีบัญชีในระบบอยู่แล้ว แต่ดึงบัญชีมาใช้ไม่ได้ ลองใหม่อีกครั้ง หรือแจ้งทีมพัฒนา'
+  } else if (/database error/.test(d)) {
+    why = 'ฐานข้อมูลไม่ยอมสร้างโปรไฟล์เจ้าของ (มักเกิดจากข้อมูลซ้ำ เช่น เบอร์โทร)'
+  } else if (/invalid.*email|email.*invalid|unable to validate email/.test(d)) {
+    why = 'รูปแบบอีเมลไม่ถูกต้อง ตรวจสอบตัวสะกดอีกครั้ง'
+  } else if (/rate limit|too many/.test(d)) {
+    why = 'สร้างบัญชีบ่อยเกินไป รอสักครู่แล้วลองใหม่'
+  }
+  return detail ? `${why} (${detail})` : why
 }
