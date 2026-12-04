@@ -29,7 +29,7 @@ export const SUBMIT_NEW_T = {
     needProvince: 'กรุณาเลือกจังหวัด',
     needPin: 'กรุณาปักหมุดตำแหน่งบนแผนที่ เพื่อให้ผู้เช่าเห็นรถไฟฟ้าใกล้เคียง',
     needImage: 'กรุณาอัปโหลดรูปภาพอย่างน้อย 1 รูป',
-    needContact: 'กรุณากรอกชื่อและเบอร์โทรติดต่อ',
+    needContact: 'กรุณากรอกชื่อผู้ติดต่อ',
     needConsent: 'กรุณายอมรับเงื่อนไขการให้บริการก่อนดำเนินการ',
     genericError: 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง',
 
@@ -158,7 +158,7 @@ export const SUBMIT_NEW_T = {
     needProvince: 'Please choose a province',
     needPin: 'Please drop a pin on the map so renters can see the nearest stations',
     needImage: 'Please upload at least one photo',
-    needContact: 'Please enter a contact name and phone number',
+    needContact: 'Please enter a contact name',
     needConsent: 'Please accept the Terms of Service before continuing',
     genericError: 'Something went wrong. Please try again.',
 

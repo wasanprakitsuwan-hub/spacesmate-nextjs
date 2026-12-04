@@ -154,7 +154,9 @@ function SubmitNewForm({ locale }: { locale: Locale }) {
     2: [[form.images.length > 0, t.needImage]],
     3: [
       [hasPrice, multiUnit ? t.needRoomType : t.needPrice],
-      [!!(form.contact_name.trim() && form.contact_phone.trim()), t.needContact],
+      // Phone is optional (Founder, 4 Dec 2026). With none, the property page's
+      // Call button rings SpacesMate instead — see PropertyPageBody.
+      [!!form.contact_name.trim(), t.needContact],
     ],
   }
   const stepFill = (n: 1 | 2 | 3) => required[n].filter(c => c[0]).length / required[n].length

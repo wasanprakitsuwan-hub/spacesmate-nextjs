@@ -1571,9 +1571,12 @@ export function ListingFormFields({
               placeholder={t.contactNamePlaceholder} style={SINP} />
           </div>
           <div>
-            <label style={SLBL}>{t.phone}</label>
+            <label style={SLBL}>{t.phone} <span style={{ fontWeight: 400, color: '#94a3b8' }}>({t.optional})</span></label>
             <input value={form.contact_phone} onChange={e => onChange('contact_phone', e.target.value)}
               placeholder="0812345678" style={SINP} />
+            {!form.contact_phone.trim() && (
+              <p style={{ fontSize: 11.5, color: '#94a3b8', margin: '6px 0 0' }}>{t.phoneEmptyNote}</p>
+            )}
           </div>
         </div>
         <div className="sm-g2m" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
