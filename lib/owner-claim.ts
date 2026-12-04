@@ -115,24 +115,39 @@ export async function findOrCreateOwner(
     return { ok: true, userId: existing.id, created: false }
   }
 
-  const { data, error } = await supabase.auth.admin.createUser({
-    email,
-    // The address is ours to vouch for only because the owner gave it to us;
-    // isOwnerVerified still asks for proof until they claim through the email.
-    email_confirm: true,
-    user_metadata: {
-      full_name: details.name?.trim() || '',
-      ...(details.phone ? { phone: details.phone } : {}),
-      listed_by_admin: true,
-    },
-  })
+  const meta = {
+    full_name: details.name?.trim() || '',
+    ...(details.phone ? { phone: details.phone } : {}),
+    listed_by_admin: true,
+  }
+  // The address is ours to vouch for only because the owner gave it to us;
+  // isOwnerVerified still asks for proof until they claim through the email.
+  let { data, error } = await supabase.auth.admin.createUser({ email, email_confirm: true, user_metadata: meta })
+
+  // "Database error creating new user": the auth trigger (handle_new_user)
+  // refused the profile row, most often over the phone number. Try once more
+  // without it; the phone stays on the listing.
+  if (error && details.phone && /database error/i.test(error.message)) {
+    const { phone: _p, ...noPhone } = meta as Record<string, unknown>
+    ;({ data, error } = await supabase.auth.admin.createUser({ email, email_confirm: true, user_metadata: noPhone }))
+  }
+
   if (error || !data?.user) {
-    // Made a moment ago by someone else, or an auth user with no profile row.
-    const again = await profileByEmail(supabase, email)
-    if (again) {
-      if (again.role !== 'landlord') return { ok: false, error: 'not_owner_account' }
-      return { ok: true, userId: again.id, created: false }
+    // The email already has a sign-in but no profile row (or the row's email
+    // differs). generateLink returns that user without sending anything.
+    const existingAuth = await authUserByEmail(supabase, email)
+    if (existingAuth) {
+      const again = await profileById(supabase, existingAuth)
+      if (again && again.role !== 'landlord') return { ok: false, error: 'not_owner_account' }
+      if (!again) {
+        await supabase.from('user_profiles').upsert(
+          { id: existingAuth, email, full_name: details.name?.trim() || '', role: 'landlord' },
+          { onConflict: 'id', ignoreDuplicates: true },
+        )
+      }
+      return { ok: true, userId: existingAuth, created: false }
     }
+    console.error('[owner-claim] createUser failed —', error?.message)
     return { ok: false, error: 'create_failed', detail: error?.message }
   }
 
@@ -147,6 +162,22 @@ export async function findOrCreateOwner(
     .update({ listed_by_admin_at: new Date().toISOString() })
     .eq('id', userId)
   return { ok: true, userId, created: true }
+}
+
+async function profileById(supabase: SupabaseClient, id: string) {
+  const { data } = await supabase.from('user_profiles').select('id, role').eq('id', id).maybeSingle()
+  return (data as { id: string; role: string } | null) ?? null
+}
+
+/** The auth user id for an email, without sending any email. Null when there is none. */
+async function authUserByEmail(supabase: SupabaseClient, email: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.auth.admin.generateLink({ type: 'magiclink', email })
+    if (error) return null
+    return data?.user?.id ?? null
+  } catch {
+    return null
+  }
 }
 
 async function profileByEmail(supabase: SupabaseClient, email: string) {

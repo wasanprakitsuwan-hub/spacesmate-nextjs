@@ -59,7 +59,9 @@ export async function POST(req: NextRequest) {
       create_failed: 'สร้างบัญชีเจ้าของไม่สำเร็จ',
     }[owner.error]
     console.error('[for-owner] owner lookup failed —', owner.error, owner.detail ?? '')
-    return NextResponse.json({ error: owner.error, message }, { status: owner.error === 'not_owner_account' ? 409 : 500 })
+    // The reason from Supabase goes to the admin too, so a failure can be traced from the screen.
+    const full = owner.detail && owner.error === 'create_failed' ? `${message} (${owner.detail})` : message
+    return NextResponse.json({ error: owner.error, message: full }, { status: owner.error === 'not_owner_account' ? 409 : 500 })
   }
 
   const pType = String(body.property_type || 'condo')
