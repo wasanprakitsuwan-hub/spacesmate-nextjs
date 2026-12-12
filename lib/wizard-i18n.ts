@@ -166,6 +166,12 @@ export const WIZARD_T = {
 
     // ── Images ──
     connectFailed: 'เชื่อมต่อไม่ได้',
+    fileTooLarge: 'ไฟล์ใหญ่เกินไป กรุณาเลือกรูปที่เล็กลง',
+    imageStillTooLarge: 'ย่อรูปแล้วไฟล์ยังใหญ่เกินไป กรุณาเลือกรูปอื่น',
+    heicConvertFailed: 'แปลงไฟล์ HEIC ไม่สำเร็จ กรุณาบันทึกเป็น JPG หรือตั้งกล้อง iPhone เป็น "เข้ากันได้มากที่สุด"',
+    imagePrepareFailed: 'ย่อรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+    notAnImage: 'กรุณาเลือกไฟล์รูป JPG, PNG, WebP หรือ HEIC',
+    imageUploadHint: 'รองรับ JPG, PNG, WebP และ HEIC · ระบบย่อด้านยาวไม่เกิน 1,920 px และไฟล์ไม่เกิน 2 MB',
     maxImagesForPackage: (n: number) => `แพ็กเกจนี้อัปโหลดได้สูงสุด ${n} รูป`,
     uploadFailed: 'อัปโหลดไม่สำเร็จ',
     uploading: 'กำลังอัปโหลด',
@@ -347,6 +353,12 @@ export const WIZARD_T = {
     postcode: 'Postcode',
 
     connectFailed: 'Could not connect',
+    fileTooLarge: 'The file is too large. Please choose a smaller photo.',
+    imageStillTooLarge: 'This photo is still too large after resizing. Please choose another one.',
+    heicConvertFailed: 'Could not convert this HEIC photo. Save it as JPG, or set the iPhone camera to Most Compatible.',
+    imagePrepareFailed: 'Could not resize this photo. Please try again.',
+    notAnImage: 'Please choose a photo: JPG, PNG, WebP or HEIC.',
+    imageUploadHint: 'JPG, PNG, WebP and HEIC · resized automatically (long edge up to 1,920 px, file under 2 MB)',
     maxImagesForPackage: (n: number) => `This package allows up to ${n} photos`,
     uploadFailed: 'Upload failed',
     uploading: 'Uploading',
