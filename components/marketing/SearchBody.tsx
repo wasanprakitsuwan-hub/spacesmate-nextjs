@@ -11,7 +11,7 @@ import Link from '@/components/ui/LocaleLink'
 import { localeHref } from '@/lib/routes-i18n'
 import {
   haversineKm, nearestStation, stationLabel, distanceLabel,
-  parseQuery, haystack, matchesTerms, nameKey, relevanceTier,
+  parseQuery, haystack, matchesListing, nameKey, relevanceTier,
   suggestPlaces, placeFromParams, setPlaceList, stationById, placeKey, placeLabel, placePoint, placeIcon, inGreaterBangkok, type Place,
 } from '@/lib/search-match'
 import type { Station, RailSystem } from '@/lib/stations'
@@ -250,7 +250,7 @@ function SearchContent({ locale }: { locale: Locale }) {
     // left over, which has to appear in the listing (see lib/search-match).
     const q = parseQuery(place ? '' : keyword)
     let out = rows
-    if (q.terms.length) out = out.filter(r => matchesTerms(r.hay, q.terms))
+    if (q.terms.length) out = out.filter(r => matchesListing(r.hay, q.terms, r.district))
     if (place?.kind === 'district') out = out.filter(r => r.district === place.th)
     if (q.beds !== undefined) out = out.filter(r => r.beds === q.beds)
     const lo = priceMin || q.priceMin || 0
@@ -438,7 +438,7 @@ function SearchContent({ locale }: { locale: Locale }) {
                   onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
                   onKeyDown={e => {
                     if (e.key !== 'Enter') return
-                    if (!(suggestions.length && suggestOpen) && canMapLookup && !rows.some(r => matchesTerms(r.hay, parseQuery(keyword).terms))) { e.preventDefault(); findOnMap() }
+                    if (!(suggestions.length && suggestOpen) && canMapLookup && !rows.some(r => matchesListing(r.hay, parseQuery(keyword).terms, r.district))) { e.preventDefault(); findOnMap() }
                   }}
                   placeholder={place ? placeName : t.searchPlaceholder} aria-label={t.searchPlaceholder} aria-autocomplete="list"
                   style={{ border: 0, outline: 'none', font: 'inherit', fontSize: 15, width: '100%', background: 'transparent', color: C.ink }} />

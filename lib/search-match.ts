@@ -8,6 +8,9 @@
  *   today's inventory that is the fastest option and needs no new
  *   infrastructure. If inventory grows into the thousands, this logic moves
  *   into a Postgres function; the rules here are the spec for it.
+ *
+ * An English area name is one phrase. "Bang Na" and "Bangna" are the district
+ * บางนา; they are not the fragments "bang" and "na".
  */
 
 import { STATIONS, STATION_BY_ID, type Station } from '@/lib/stations'
@@ -139,22 +142,26 @@ function editDistance(a: string, b: string, cap: number): number {
 }
 
 /**
- * Does `term` appear in `hay`, allowing one typo for longer Latin words?
- * Thai is matched exactly: it has no spaces to split words on, and a one-letter
- * edit in Thai often makes a different place name.
+ * Does `term` appear in `hay`?
+ *
+ * `hay` is a `|`-joined list of whole words and short phrases (see haystack).
+ * A Latin term has to equal one of those, not sit inside a longer word: "na"
+ * is not "near" or "Narada", and "bang" is not "Bang Na" or "Bangkok". Thai
+ * still matches as a substring, because Thai has no spaces to split words on.
+ * One typo is allowed only for a longer Latin word, and only against a whole
+ * token — a sliding window made "bangna" match "Bang Yai" and "Bang Lamung".
  */
 function fuzzyIncludes(hay: string, term: string): boolean {
   if (!term) return true
-  if (hay.includes(term)) return true
-  if (term.length < 5 || !/^[a-z0-9]+$/.test(term)) return false
+  const parts = hay.split('|').filter(Boolean)
+  const latin = /^[a-z0-9]+$/.test(term)
+  if (!latin) return parts.some(p => p.includes(term))
+  if (parts.some(p => p === term)) return true
+  // "sukhumvit22" and "rama4" are the place plus a number, still that place.
+  if (parts.some(p => p.startsWith(term) && /^\d+$/.test(p.slice(term.length)))) return true
+  if (term.length < 5) return false
   const allowed = term.length >= 8 ? 2 : 1
-  for (let i = 0; i + term.length - allowed <= hay.length; i++) {
-    for (const len of [term.length - 1, term.length, term.length + 1]) {
-      if (len < 1 || i + len > hay.length) continue
-      if (editDistance(hay.slice(i, i + len), term, allowed) <= allowed) return true
-    }
-  }
-  return false
+  return parts.some(p => Math.abs(p.length - term.length) <= allowed && editDistance(p, term, allowed) <= allowed)
 }
 
 // ── Synonyms ─────────────────────────────────────────────────────────────────
@@ -184,7 +191,7 @@ const AMENITY_WORDS: Record<string, string[]> = {
 const PLACE_ALIASES: string[][] = [
   ['สุขุมวิท', 'sukhumvit'], ['สีลม', 'silom'], ['สาทร', 'sathorn', 'sathon'],
   ['พระราม9', 'rama9', 'ramaix'], ['พระราม4', 'rama4'], ['พระราม3', 'rama3'],
-  ['รัชดา', 'ratchada', 'ratchadaphisek'], ['ลาดพร้าว', 'ladprao', 'latphrao'],
+  ['รัชดา', 'ratchada', 'ratchadaphisek'], ['ลาดพร้าว', 'ladprao', 'latprao', 'latphrao'],
   ['ทองหล่อ', 'thonglor', 'thonglo', 'thonglo'], ['เอกมัย', 'ekkamai', 'ekamai'],
   ['อารีย์', 'ari', 'aree'], ['พหลโยธิน', 'phahonyothin', 'phaholyothin'],
   ['อ่อนนุช', 'onnut'], ['บางนา', 'bangna'], ['พร้อมพงษ์', 'phromphong', 'phrompong'],
@@ -315,6 +322,90 @@ export function suggestPlaces(q: string, limit = 8): Place[] {
   return scored.sort((a, b) => a.score - b.score).slice(0, limit).map(x => x.place)
 }
 
+// ── Areas: a romanized name is the whole district ───────────────────────────
+//
+// "Bang Na", "Bangna" and "บางนา" are one place. Matching each Latin piece as
+// a substring is what made "Bang Na" return Bangkok Noi, Din Daeng, Sathon
+// and Bang Kapi, and what made a one-character slip in "bangna" hit Bang Yai.
+
+const DISTRICT_TH_BY_KEY: ReadonlyMap<string, string> = (() => {
+  const map = new Map<string, string>()
+  const blocked = new Set<string>()
+  const add = (key: string, th: string) => {
+    const k = norm(key)
+    if (!k || blocked.has(k)) return
+    const prev = map.get(k)
+    if (!prev) { map.set(k, th); return }
+    // Two different districts share this spelling ("Bang Sai" is both บางซ้าย
+    // and บางไทร). Don't guess; let the text match either listing.
+    if (prev !== th) { map.delete(k); blocked.add(k) }
+  }
+  const thaiNames = new Set<string>()
+  for (const [pair, en] of Object.entries(DISTRICT_EN_BY_PAIR)) {
+    const th = pair.slice(pair.indexOf('|') + 1)
+    thaiNames.add(th)
+    add(th, th)
+    add(en, th)
+  }
+  for (const group of PLACE_ALIASES) {
+    const ths = group.filter(w => thaiNames.has(w))
+    if (ths.length !== 1) continue
+    for (const w of group) add(w, ths[0])
+  }
+  return map
+})()
+
+/** A single very short Latin word ("Li", "Pai", "Song") is a district somewhere, but also just a word. */
+function isDistrictQuery(key: string, spanLen: number): boolean {
+  if (!DISTRICT_TH_BY_KEY.has(key)) return false
+  if (/[ก-๙]/.test(key)) return true
+  if (spanLen >= 2) return true
+  return key.length >= 5
+}
+
+/** Spellings of one station or neighbourhood, or null when `key` isn't one. */
+function placeGroup(key: string): string[] | null {
+  if (!key) return null
+  for (const group of [...PLACE_ALIASES, ...STATION_ALIASES]) {
+    if (group.some(w => norm(w) === key)) return group.map(w => norm(w)).filter(Boolean)
+  }
+  return null
+}
+
+/**
+ * Words, plus each run of 2–4 consecutive words joined. "Thong Lo" can then
+ * be found as "thonglo", while the description is not crushed into one string
+ * — crushing it is what made "bang" at the end of one word and "na" at the
+ * start of the next look like Bang Na.
+ */
+function textTokens(value: string): string[] {
+  const words = String(value ?? '')
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/เเ/g, 'แ')
+    // Split on punctuation only. Thai vowels and tone marks sit in the same
+    // block as the consonants; treating "non-letters" as a gap turns ผาสุข into ผาส + ข.
+    .split(/[^0-9a-z\u0E00-\u0E7F]+/)
+    .filter(Boolean)
+  const out = [...words]
+  for (let i = 0; i < words.length; i++) {
+    let joined = words[i]
+    const limit = Math.min(4, words.length - i)
+    for (let n = 1; n < limit; n++) {
+      joined += words[i + n]
+      out.push(joined)
+    }
+  }
+  return out
+}
+
+/** Latin phrases match a whole token; Thai still matches inside an unspaced phrase. */
+function tokenHasPhrase(token: string, phrase: string): boolean {
+  if (token === phrase) return true
+  if (!/^[a-z0-9]+$/.test(phrase)) return phrase.length >= 2 && token.includes(phrase)
+  return phrase.length >= 4 && token.startsWith(phrase) && /^\d+$/.test(token.slice(phrase.length))
+}
+
 // ── Keyword parsing ──────────────────────────────────────────────────────────
 
 export type ParsedQuery = {
@@ -366,8 +457,20 @@ export function parseQuery(raw: string): ParsedQuery {
   }
 
   // Words that only glue a query together and would otherwise have to match.
+  // Kept when they are part of a real name: "Bangkok Noi" is a district, and
+  // dropping "bangkok" would leave the fragment "noi".
   const STOP = new Set(['เช่า', 'ให้เช่า', 'ใกล้', 'แถว', 'ย่าน', 'rent', 'forrent', 'for', 'near', 'in', 'the', 'a', 'bts', 'mrt', 'บาท', 'thb', 'baht', '฿', 'bangkok', 'กรุงเทพ', 'กรุงเทพฯ', 'กรุงเทพมหานคร', 'กทม', 'thailand'])
-  out.terms = q.split(/\s+/).map(norm).filter(t => t && !STOP.has(t))
+  const tokens = q.split(/\s+/).map(norm).filter(Boolean)
+  const keep = new Set<number>()
+  for (let len = tokens.length; len >= 1; len--) {
+    for (let i = 0; i + len <= tokens.length; i++) {
+      const key = tokens.slice(i, i + len).join('')
+      const area = isDistrictQuery(key, len) || (placeGroup(key) !== null && !DISTRICT_TH_BY_KEY.has(key))
+      if (!area) continue
+      for (let k = i; k < i + len; k++) keep.add(k)
+    }
+  }
+  out.terms = tokens.filter((t, i) => keep.has(i) || !STOP.has(t))
   return out
 }
 
@@ -386,27 +489,96 @@ export type Searchable = {
 
 /** Everything a tenant might type that should find this listing, normalised once. */
 export function haystack(l: Searchable): string {
-  const parts = [l.title, l.titleEn, l.excerpt, l.address, l.district, l.districtEn]
+  const parts = [l.title, l.titleEn, l.excerpt, l.address]
   for (const a of l.amenities ?? []) {
     parts.push(a)
     parts.push(...(AMENITY_WORDS[a] ?? []))
     const en = DEFAULT_AMENITIES.find(x => x.name_th === a)?.name_en
     if (en) parts.push(en)
   }
-  if (l.nearest && l.nearest.km <= 1.5) parts.push(l.nearest.station.th, l.nearest.station.en)
-  let hay = parts.filter(Boolean).map(p => norm(String(p))).join('|')
-  // Bridge spellings: whichever side the owner wrote, add the others.
-  const extra: string[] = []
-  for (const group of [...PLACE_ALIASES, ...STATION_ALIASES]) {
-    if (group.some(w => w.length >= 4 && hay.includes(w))) extra.push(...group)
+  const seen = new Set<string>()
+  const tokens: string[] = []
+  const add = (t: string) => {
+    if (!t || seen.has(t)) return
+    seen.add(t)
+    tokens.push(t)
   }
-  if (extra.length) hay += '|' + extra.join('|')
-  return hay
+  for (const p of parts) if (p) for (const t of textTokens(String(p))) add(t)
+  // The district and the nearest station are stored as one phrase each.
+  // Splitting "Bang Na" into the words "bang" and "na" is the bug.
+  if (l.district) add(norm(stripDistrictPrefix(l.district)))
+  if (l.districtEn) add(norm(l.districtEn))
+  if (l.nearest && l.nearest.km <= 1.5) {
+    add(norm(l.nearest.station.th))
+    add(norm(l.nearest.station.en))
+    for (const w of textTokens(l.nearest.station.th)) add(w)
+    // "bang" is the first word of Bang Phlat, Bang Kapi, Bangkok Noi… Keeping
+    // only the longer words stops that fragment matching every one of them,
+    // while "Sirikit" or "Phrao" still finds the station.
+    for (const w of textTokens(l.nearest.station.en)) {
+      if (/^[a-z0-9]+$/.test(w) && w.length >= 5) add(w)
+    }
+  }
+  for (const group of [...PLACE_ALIASES, ...STATION_ALIASES]) {
+    const phrases = group.map(w => norm(w)).filter(w => w.length >= 4)
+    if (!phrases.some(w => tokens.some(t => tokenHasPhrase(t, w)))) continue
+    for (const w of group) add(norm(w))
+  }
+  return tokens.join('|')
 }
 
-/** Every remaining term must appear (one typo allowed in longer Latin words). */
+function termOk(hay: string, term: string): boolean {
+  if (fuzzyIncludes(hay, term)) return true
+  const th = AMENITY_EN_TO_TH[term]
+  return !!th && fuzzyIncludes(hay, norm(th))
+}
+
+/**
+ * `enforceDistrict` is the search filter: a query that names a district
+ * matches that district only. Ranking passes false and just looks at the text
+ * it was given (a building name, usually).
+ */
+function matchTerms(hay: string, terms: string[], district: string, enforceDistrict: boolean): boolean {
+  if (!terms.length) return true
+
+  // Longest run of words first, so "Lat Phrao 71" is that station and
+  // "Lat Phrao" is the district, rather than "lat" and "phrao" separately.
+  for (let len = terms.length; len >= 1; len--) {
+    for (let i = 0; i + len <= terms.length; i++) {
+      const key = terms.slice(i, i + len).join('')
+      const rest = terms.slice(0, i).concat(terms.slice(i + len))
+      if (isDistrictQuery(key, len)) {
+        const area = DISTRICT_TH_BY_KEY.get(key)
+        if (!area) continue
+        if (enforceDistrict && stripDistrictPrefix(district) !== area) return false
+        if (!enforceDistrict && !fuzzyIncludes(hay, key)) return false
+        return matchTerms(hay, rest, district, enforceDistrict)
+      }
+      // A short district word ("Song", "Li") stays an ordinary word.
+      if (DISTRICT_TH_BY_KEY.has(key)) continue
+      const group = placeGroup(key)
+      if (!group) continue
+      if (!group.some(w => fuzzyIncludes(hay, w))) return false
+      return matchTerms(hay, rest, district, enforceDistrict)
+    }
+  }
+
+  return terms.every(t => termOk(hay, t))
+}
+
+/**
+ * Does this listing answer the query?
+ * An area name ("Bang Na", "Bangna", "Lat Phrao", "ลาดพร้าว") matches the
+ * listing's district. Anything else has to appear as a whole word, so a short
+ * piece of one word cannot hit a different word.
+ */
+export function matchesListing(hay: string, terms: string[], district: string | null | undefined): boolean {
+  return matchTerms(hay, terms, district ?? '', true)
+}
+
+/** Text match only — name ranking has no district to enforce. */
 export function matchesTerms(hay: string, terms: string[]): boolean {
-  return terms.every(t => fuzzyIncludes(hay, t) || (AMENITY_EN_TO_TH[t] ? hay.includes(norm(AMENITY_EN_TO_TH[t])) : false))
+  return matchTerms(hay, terms, '', false)
 }
 
 // ── Ranking by relevance ─────────────────────────────────────────────────────
@@ -433,6 +605,8 @@ export function relevanceTier(names: string, raw: string, terms: string[]): numb
     if (parts.some(p => p.startsWith(phrase))) return 0
     if (parts.some(p => p.includes(phrase))) return 1
   }
-  if (terms.length && matchesTerms(names, terms)) return 2
+  // Names are stored as one compacted string per language, so "every word"
+  // is still a substring here. The strict whole-word rule is for filtering.
+  if (terms.length && terms.every(t => names.split('|').some(p => p.includes(t)))) return 2
   return 3
 }
