@@ -9,6 +9,7 @@ import type { Metadata } from 'next'
 import { DEFAULT_OG_IMAGE } from '@/lib/root-metadata'
 import type { Property } from '@/lib/property-data'
 import { getPropertyBySlug } from '@/lib/property-data'
+import { redirectLegacyPropertySlug } from '@/lib/legacy-property-slugs'
 import { createServerClient } from '@/lib/supabase'
 import { visibleImages, showsVideo } from '@/lib/packages'
 import { PROPERTY_T, TERM_SUFFIX, DEFAULT_TERM_SUFFIX, type Locale } from '@/lib/property-i18n'
@@ -255,6 +256,9 @@ export async function buildPropertyMetadata(slug: string, locale: Locale): Promi
   // Database first. Static data is legacy demo content, and checking it first
   // let a stale entry shadow a real listing that shared a slug.
   const raw = await getDbPropertyRaw(slug)
+  // Old slugs 308 to the live listing before any metadata is built, so a
+  // crawler never sees a 200 with a self-canonical for a duplicate.
+  if (!raw) await redirectLegacyPropertySlug(slug, locale)
   const path = locale === 'en' ? `/en/property/${slug}` : `/property/${slug}`
   const alternates = {
     canonical: path,
@@ -265,9 +269,14 @@ export async function buildPropertyMetadata(slug: string, locale: Locale): Promi
   if (!raw) {
     const staticP = getPropertyBySlug(slug)
     if (staticP) {
+      // No live listing wears this slug. Keep the page for anyone who has the
+      // URL, but do not offer it to Google as a second copy of anything.
+      // The canonical stays on this URL: pointing it at a different listing
+      // would be the wrong consolidation.
       return {
         title: staticP.title,
         description: staticP.excerpt,
+        robots: { index: false, follow: true },
         openGraph: {
           title: staticP.title,
           description: staticP.excerpt,

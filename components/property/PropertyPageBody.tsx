@@ -21,10 +21,11 @@ import { getAmenitiesServer } from '@/lib/amenities-server'
 import AmenityIcon, { amenityIconKey } from '@/components/property/AmenityIcon'
 import { ListingLd, BreadcrumbLd } from '@/components/seo/JsonLd'
 import { createServerClient as buildingClient } from '@/lib/supabase'
-import { properties, getPropertyBySlug, fetchPropertyContent, type Property } from '@/lib/property-data'
+import { getPropertyBySlug, fetchPropertyContent, type Property } from '@/lib/property-data'
 import PropertyGallery from '@/components/property/PropertyGallery'
 import PropertyVideo from '@/components/property/PropertyVideo'
 import DescriptionBody from '@/components/property/DescriptionBody'
+import { redirectLegacyPropertySlug } from '@/lib/legacy-property-slugs'
 import { getDbPropertyRaw, normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
 import { provinceLabel } from '@/lib/geo-i18n'
 import { TH_MONTHS, EN_MONTHS } from '@/lib/site-i18n'
@@ -58,6 +59,9 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   let rawRoomTypes: any[] = []
 
   const raw = await getDbPropertyRaw(slug)
+  // Same redirect as generateMetadata. A client navigation asks for the page
+  // payload directly, and that request must 308 too.
+  if (!raw) await redirectLegacyPropertySlug(slug, locale)
   const staticP = raw ? null : getPropertyBySlug(slug)
 
   if (staticP) {
@@ -82,13 +86,13 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   const schemaBody = locale === 'en' ? (contentEn || content) : content
   const schemaBodyIsEnglish = locale === 'en' && !!contentEn
 
-  // Related properties — same type, exclude current, up to 3.
-  // A database listing gets database neighbours, localised like the rest of the
-  // page. The legacy static pages keep the static array, which is the only data
-  // they have.
+  // Related properties — nearest live listings. The demo pages used to fill
+  // this strip from the static catalogue, which is how the old URLs linked to
+  // each other. A demo page with no live equivalent stays up as noindex and
+  // links nowhere in the catalogue.
   const nearbyListings = raw
     ? await getNearbyDbListings(raw, locale, 3)
-    : properties.filter((r) => r.slug !== p.slug && r.propertyType === p.propertyType).slice(0, 3).map(r => ({ p: r, km: null }))
+    : []
   const sameBuilding = raw ? await getSameBuildingListings(raw, locale, 4) : []
 
   const bedroomLabel = p.bedrooms === 0 ? t.studio : t.bedroomsValue(p.bedrooms)

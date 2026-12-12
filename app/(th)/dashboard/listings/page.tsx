@@ -843,8 +843,13 @@ function CreateDrawer({ onClose, onCreated, initialData, forOwner = false }: { o
     setForm(f => {
       const next = { ...f, [k]: v }
       // Auto-generate slug when title changes, only if slug still looks auto-generated
-      // (i.e. user hasn't manually overridden it with something custom)
-      const isAutoSlug = !f.slug || /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(f.slug)
+      // (i.e. user hasn't manually overridden it with something custom).
+      // Thai has to count. The old ASCII-only test froze the slug on the first
+      // Thai keystroke, which is how listings shipped as ศ/condo-7itdg and
+      // ใ/house-2z3d2: one character, then the rest of the title never applied.
+      // The edit drawer does not use this, so saving an existing listing
+      // still leaves its slug alone.
+      const isAutoSlug = !f.slug || /^[\u0E00-\u0E7Fa-z0-9-]+(\/[\u0E00-\u0E7Fa-z0-9-]+)?$/.test(f.slug)
       if ((k === 'title_en' || k === 'title_th' || k === 'property_type') && isAutoSlug) {
         const titleEn = k === 'title_en' ? v : f.title_en
         const titleTh = k === 'title_th' ? v : f.title_th
