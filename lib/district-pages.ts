@@ -16,8 +16,15 @@
  *   noindex instead.
  *
  * INDEXING
- *   INDEX_MIN listings, as for rent pages. lib/areas used to make a page, and
- *   index it, from a single listing.
+ *   Same rule as rent pages (isLandingIndexable): one active listing is enough
+ *   to index, and a page with none stays noindex. The sitemap uses that flag.
+ *   lib/areas used to make a page, and index it, from a single listing; empty
+ *   district pages still resolve, they just are not indexed.
+ *
+ * NEIGHBORHOODS
+ *   lib/neighborhoods adds places people search that are not a district.
+ *   บางขุนนนท์ is the one that 404'd: it is an MRT station in เขตบางกอกน้อย,
+ *   and listings are stored under that district, so no /area slug existed.
  */
 import { cache } from 'react'
 import { DEFAULT_OG_IMAGE } from '@/lib/root-metadata'
@@ -27,10 +34,12 @@ import { haversineKm } from '@/lib/search-match'
 import { districtEn } from '@/lib/geo-i18n'
 import { DISTRICT_EN_BY_PAIR } from '@/lib/thai-districts.generated'
 import { areaSlug, stripDistrictPrefix } from '@/lib/areas'
+import { NEIGHBORHOODS, listingMatchesNeighborhood } from '@/lib/neighborhoods'
+import { adjacentDistricts } from '@/lib/district-neighbors'
 import {
-  SITE, INDEX_MIN, RENT_TYPES, TYPE_NAME, TYPE_PHRASE, TYPE_ALT_TH, DEFAULT_DISTRICT_TEMPLATE, decodeSlug,
+  SITE, RENT_TYPES, TYPE_NAME, TYPE_PHRASE, TYPE_ALT_TH, DEFAULT_DISTRICT_TEMPLATE, decodeSlug,
   loadRentPlaces, loadPinnedListings, loadOverrides, loadTemplateFor, fillTemplate, vars,
-  rentPlacePoint, rentPlaceLabel, rentPath,
+  rentPlacePoint, rentPlaceLabel, rentPath, isLandingIndexable, apartmentLandingCopy,
   type LandingView, type LandingListing, type RentLink, type Locale, type RentType, type RentPageSummary,
 } from '@/lib/rent-pages'
 import { defaultRentContent, splitLines, splitParagraphs } from '@/lib/rent-content'
@@ -38,7 +47,13 @@ import { defaultRentContent, splitLines, splitParagraphs } from '@/lib/rent-cont
 export const DISTRICT_TEMPLATE_KEY = 'district_page_template'
 const loadDistrictTemplate = () => loadTemplateFor(DISTRICT_TEMPLATE_KEY, DEFAULT_DISTRICT_TEMPLATE)
 
-type DistrictListing = Omit<LandingListing, 'km'> & { province: string | null; lat: number | null; lng: number | null }
+type DistrictListing = Omit<LandingListing, 'km'> & {
+  province: string | null
+  lat: number | null
+  lng: number | null
+  sub_district: string | null
+  address_th: string | null
+}
 
 export type District = {
   /** Bare Thai name, no เขต prefix: the grouping key, as lib/areas used. */
@@ -48,6 +63,8 @@ export type District = {
   listings: DistrictListing[]
   /** Average of the pinned listings, for "nearby"; null with none pinned. */
   centre: { lat: number; lng: number } | null
+  /** 'neighborhood' is a searched area that is not itself a district (บางขุนนนท์). */
+  kind: 'district' | 'neighborhood'
 }
 
 const BANGKOK = 'กรุงเทพมหานคร'
@@ -57,7 +74,7 @@ const loadDistrictListings = cache(async (): Promise<DistrictListing[]> => {
   try {
     const { data, error } = await createServerClient()
       .from('properties')
-      .select('slug, title_th, title_en, property_type, price_from, district, province, images, bedrooms, area_sqm, lat, lng')
+      .select('slug, title_th, title_en, property_type, price_from, district, sub_district, address_th, province, images, bedrooms, area_sqm, lat, lng')
       .eq('listing_status', 'active')
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
       .not('district', 'is', null)
@@ -88,7 +105,7 @@ export const loadDistricts = cache(async (): Promise<District[]> => {
   const ensure = (key: string, province: string | null) => {
     let d = map.get(key)
     if (!d) {
-      d = { key, labelTh: key, labelEn: districtEn(key, province) ?? key, listings: [], centre: null }
+      d = { key, labelTh: key, labelEn: districtEn(key, province) ?? key, listings: [], centre: null, kind: 'district' }
       map.set(key, d)
     }
     return d
@@ -101,6 +118,21 @@ export const loadDistricts = cache(async (): Promise<District[]> => {
     const key = stripDistrictPrefix(String(l.district))
     if (key) ensure(key, l.province).listings.push(l)
   }
+  for (const n of NEIGHBORHOODS) {
+    const matched = listings.filter(l => listingMatchesNeighborhood(n, l))
+    const existing = map.get(n.key)
+    if (existing) {
+      const seen = new Set(existing.listings.map(l => l.slug))
+      for (const l of matched) if (!seen.has(l.slug)) existing.listings.push(l)
+      existing.kind = 'neighborhood'
+      existing.labelEn = n.labelEn
+    } else {
+      map.set(n.key, {
+        key: n.key, labelTh: n.key, labelEn: n.labelEn,
+        listings: matched, centre: n.centre, kind: 'neighborhood',
+      })
+    }
+  }
   for (const d of Array.from(map.values())) {
     const pinned = d.listings.filter(l => l.lat !== null && l.lng !== null && isFinite(l.lat) && isFinite(l.lng))
     if (pinned.length) {
@@ -110,11 +142,25 @@ export const loadDistricts = cache(async (): Promise<District[]> => {
       }
     }
   }
+  for (const n of NEIGHBORHOODS) {
+    const d = map.get(n.key)
+    if (d && !d.centre) d.centre = n.centre
+  }
   return Array.from(map.values()).sort((a, b) => b.listings.length - a.listings.length)
 })
 
 export function districtSlug(d: Pick<District, 'key'>, type: RentType | null): string {
   return type ? areaSlug(d.key, type) : slugify(`ห้องเช่า-${d.key}`, 80)
+}
+
+/**
+ * /area/บางขุนนนท์ has no page of its own. The canonical page is the usual
+ * ห้องเช่า- slug. Returns that slug when `raw` is only the neighborhood name.
+ */
+export function bareNeighborhoodTarget(raw: string): string | null {
+  const slug = decodeSlug(raw)
+  const n = NEIGHBORHOODS.find(item => item.key === slug)
+  return n ? districtSlug({ key: n.key }, null) : null
 }
 
 function countsByType(listings: { property_type: string }[]): Record<RentType, number> {
@@ -135,7 +181,7 @@ function median(sorted: number[]): number {
   return sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0
 }
 
-function buildFaq(listings: DistrictListing[], label: string, type: RentType | null, locale: Locale, stations: string[]) {
+function buildFaq(listings: DistrictListing[], label: string, whereTh: string, type: RentType | null, locale: Locale, stations: string[]) {
   if (!listings.length) return []
   const prices = listings.map(l => l.price_from).filter(p => p > 0).sort((a, b) => a - b)
   const fmt = (n: number) => n.toLocaleString('en-US')
@@ -153,12 +199,12 @@ function buildFaq(listings: DistrictListing[], label: string, type: RentType | n
   } else {
     const what = type ? `${TYPE_NAME.th[type]} (${TYPE_ALT_TH[type]})` : 'ที่พักให้เช่า'
     if (prices.length) out.push({
-      q: `ค่าเช่าในเขต${label} เริ่มต้นเท่าไหร่?`,
-      a: `${what}ในเขต${label}บน SpacesMate เริ่มต้น ฿${fmt(prices[0])}/เดือน ราคากลางอยู่ที่ ฿${fmt(median(prices))}/เดือน จากทั้งหมด ${listings.length} ประกาศ`,
+      q: `ค่าเช่าใน${whereTh} เริ่มต้นเท่าไหร่?`,
+      a: `${what}ใน${whereTh}บน SpacesMate เริ่มต้น ฿${fmt(prices[0])}/เดือน ราคากลางอยู่ที่ ฿${fmt(median(prices))}/เดือน จากทั้งหมด ${listings.length} ประกาศ`,
     })
     if (stations.length) out.push({
-      q: `เขต${label}มีรถไฟฟ้าสถานีไหนบ้าง?`,
-      a: `สถานีที่มีที่พักให้เช่าในย่าน${label} เช่น ${stations.slice(0, 4).join(' ')}`,
+      q: `${whereTh}มีรถไฟฟ้าสถานีไหนบ้าง?`,
+      a: `สถานีที่มีที่พักให้เช่าใน${whereTh} เช่น ${stations.slice(0, 4).join(' ')}`,
     })
   }
   return out
@@ -177,24 +223,37 @@ export const loadDistrictPage = cache(async (rawSlug: string, locale: Locale): P
   const all = district.listings
   const picked = (type ? all.filter(l => l.property_type === type) : all)
     .slice().sort((a, b) => (a.price_from || Infinity) - (b.price_from || Infinity))
-  const listings: LandingListing[] = picked.map(({ province: _p, lat: _a, lng: _b, ...l }) => ({ ...l, km: null }))
+  const listings: LandingListing[] = picked.map(({ province: _p, lat: _a, lng: _b, sub_district: _s, address_th: _addr, ...l }) => ({ ...l, km: null }))
   const prices = picked.map(l => l.price_from).filter(p => p > 0)
   const priceFrom = prices.length ? Math.min(...prices) : null
 
   const label = locale === 'en' ? district.labelEn : district.labelTh
+  const whereTh = `${district.kind === 'neighborhood' ? 'ย่าน' : 'เขต'}${district.labelTh}`
   const v = vars(label, type, locale, listings.length, priceFrom)
   const t = template[locale]
   const o = overrides.get(slug) ?? {}
   const pick = (s: string | null | undefined) => (typeof s === 'string' && s.trim() ? s.trim() : '')
   const empty = locale === 'en'
     ? { desc: `Find rentals in ${label} on SpacesMate. Contact owners directly.`, intro: `Nothing is listed in ${label} yet. Try the nearby areas below.` }
-    : { desc: `ค้นหาที่พักให้เช่าในเขต${label} ที่ SpacesMate ติดต่อเจ้าของโดยตรง`, intro: `ยังไม่มีประกาศในเขต${label} ลองดูทำเลใกล้เคียงด้านล่าง` }
+    : { desc: `ค้นหาที่พักให้เช่าใน${whereTh} ที่ SpacesMate ติดต่อเจ้าของโดยตรง`, intro: `ยังไม่มีประกาศใน${whereTh} ลองดูทำเลใกล้เคียงด้านล่าง` }
 
-  const title = pick(locale === 'en' ? o.title_en : o.title_th) || fillTemplate(type ? t.title_type : t.title_all, v)
-  const description = pick(locale === 'en' ? o.meta_description_en : o.meta_description)
+  const customTitle = pick(locale === 'en' ? o.title_en : o.title_th)
+  const customDesc = pick(locale === 'en' ? o.meta_description_en : o.meta_description)
+  const customIntro = pick(locale === 'en' ? o.intro_en : o.intro_th)
+  const apt = type === 'apartment'
+    ? apartmentLandingCopy(locale, label, 'area', listings.length, priceFrom)
+    : null
+  let title = customTitle || apt?.title || fillTemplate(type ? t.title_type : t.title_all, v)
+  let description = customDesc || apt?.description
     || (listings.length ? fillTemplate(type ? t.desc_type : t.desc_all, v) : empty.desc)
-  const intro = pick(locale === 'en' ? o.intro_en : o.intro_th)
+  let intro = customIntro || apt?.intro
     || (listings.length ? fillTemplate(type ? t.intro_type : t.intro_all, v) : empty.intro)
+  // The shared template says เขต. A neighborhood is not a district.
+  if (district.kind === 'neighborhood' && locale === 'th' && type !== 'apartment') {
+    if (!customTitle) title = title.replace('เขต', 'ย่าน')
+    if (!customDesc) description = description.replace('เขต', 'ย่าน')
+    if (!customIntro) intro = intro.replace('เขต', 'ย่าน')
+  }
 
   const byType = countsByType(all)
   const typeLinks = [
@@ -202,9 +261,36 @@ export const loadDistrictPage = cache(async (rawSlug: string, locale: Locale): P
     ...RENT_TYPES.filter(rt => byType[rt] > 0).map(rt => ({ type: rt, path: `/area/${districtSlug(district, rt)}`, label: TYPE_NAME[locale][rt], count: byType[rt] })),
   ]
 
-  // Nearby: stations and landmarks with stock around the district's listings,
-  // then the closest other districts. Links the two page families together.
+  // Nearby areas first: the border map, so a page with no map pin still links
+  // somewhere. Districts outside that map (a listing can name one) fall back
+  // to distance between listing centres. Stations with stock fill the rest.
   const nearby: RentLink[] = []
+  const byKey = new Map(districts.map(d => [d.key, d]))
+  const areaLabel = (d: District) => locale === 'en'
+    ? d.labelEn
+    : `${d.kind === 'neighborhood' ? 'ย่าน' : 'เขต'}${d.labelTh}`
+  const areaLink = (d: District): RentLink => {
+    const n = type ? d.listings.filter(l => l.property_type === type).length : d.listings.length
+    return { path: `/area/${districtSlug(d, type)}`, label: areaLabel(d), count: n }
+  }
+  const adjacent = adjacentDistricts(district.key)
+    .map(key => byKey.get(key))
+    .filter((d): d is District => !!d && d.key !== district.key)
+    .map(areaLink)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'th'))
+  if (adjacent.length) {
+    nearby.push(...adjacent.slice(0, 8))
+  } else if (district.centre) {
+    const c = district.centre
+    const others = districts
+      .filter(d => d.key !== district.key && d.centre)
+      .map(d => ({ d, km: haversineKm(c.lat, c.lng, d.centre!.lat, d.centre!.lng) }))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 8)
+      .map(({ d }) => areaLink(d))
+    nearby.push(...others)
+  }
+
   const stationNames: string[] = []
   if (district.centre) {
     const c = district.centre
@@ -217,16 +303,8 @@ export const loadDistrictPage = cache(async (rawSlug: string, locale: Locale): P
       const n = pinned.filter(l => (!type || l.property_type === type) && haversineKm(pt.lat, pt.lng, l.lat, l.lng) <= 2).length
       if (!n) continue
       if (p.kind === 'station') stationNames.push(rentPlaceLabel(p, locale))
-      if (nearby.length < 8) nearby.push({ path: rentPath(p, type), label: rentPlaceLabel(p, locale), count: n })
-    }
-    const others = districts
-      .filter(d => d.key !== district.key && d.centre)
-      .map(d => ({ d, km: haversineKm(c.lat, c.lng, d.centre!.lat, d.centre!.lng) }))
-      .sort((a, b) => a.km - b.km)
-    for (const { d } of others) {
-      if (nearby.length >= 12) break
-      const n = type ? d.listings.filter(l => l.property_type === type).length : d.listings.length
-      if (n) nearby.push({ path: `/area/${districtSlug(d, type)}`, label: locale === 'en' ? d.labelEn : `เขต${d.labelTh}`, count: n })
+      if (nearby.length >= 12) continue
+      nearby.push({ path: rentPath(p, type), label: rentPlaceLabel(p, locale), count: n })
     }
   }
 
@@ -238,11 +316,11 @@ export const loadDistrictPage = cache(async (rawSlug: string, locale: Locale): P
   return {
     slug, basePath: '/area', district, type,
     searchHref: `/search?q=${encodeURIComponent(district.labelTh)}`,
-    placeLabel: locale === 'en' ? district.labelEn : `เขต${district.labelTh}`,
+    placeLabel: locale === 'en' ? district.labelEn : whereTh,
     title, description, intro, listings, priceFrom,
-    indexable: listings.length >= INDEX_MIN && o.noindex !== true,
+    indexable: isLandingIndexable(listings.length, o.noindex),
     typeLinks, nearby,
-    faq: [...buildFaq(picked, label, type, locale, stationNames), ...(fallback?.faq[locale] ?? [])],
+    faq: [...buildFaq(picked, label, whereTh, type, locale, stationNames), ...(fallback?.faq[locale] ?? [])],
     highlights: ownHighlights.length ? ownHighlights : (fallback ? fallback.highlights[locale] : []),
     body: ownBody.length ? ownBody : (fallback ? fallback.body[locale] : []),
   }
@@ -263,8 +341,8 @@ export async function listDistrictPages(): Promise<RentPageSummary[]> {
       const o = overrides.get(slug) ?? null
       out.push({
         slug, path: `/area/${slug}`, placeKey: `district:${d.key}`, placeKind: 'district',
-        placeTh: `เขต${d.labelTh}`, placeEn: d.labelEn,
-        type, count, indexable: count >= INDEX_MIN && o?.noindex !== true, override: o,
+        placeTh: `${d.kind === 'neighborhood' ? 'ย่าน' : 'เขต'}${d.labelTh}`, placeEn: d.labelEn,
+        type, count, indexable: isLandingIndexable(count, o?.noindex), override: o,
       })
     }
   }

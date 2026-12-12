@@ -17,11 +17,10 @@
  *
  * INDEXING
  *   Every slug resolves, so a link never 404s as inventory comes and goes. A
- *   page is indexed, and listed in the sitemap, only with INDEX_MIN or more
- *   listings (district pages in lib/district-pages follow the same rule): a cluster
- *   of empty near-identical pages drags the whole domain down. A page crosses
- *   the line by itself the moment it has stock, and an admin can still force
- *   noindex per page.
+ *   page is indexed, and listed in the sitemap, when it has at least one active
+ *   listing (isLandingIndexable — district pages follow the same rule). A page
+ *   with no listings stays noindex. An admin can still force noindex per page.
+ *   INDEX_MIN is only the floor for the owner-guide rent median, not for indexing.
  *
  * SLUGS
  *   Thai keywords, the same slug in both locales — the /area precedent, and
@@ -36,6 +35,7 @@ import { loadPlaceOverrides } from '@/lib/search-places-server'
 import { haversineKm } from '@/lib/search-match'
 import {
   RADIUS_KM, INDEX_MIN, RENT_TYPES, TYPE_PHRASE, TYPE_NAME, FOLDED_AREAS,
+  isLandingIndexable, apartmentLandingCopy,
   rentPlaceKey, rentPlacePoint, rentPlaceLabel, rentSlug, rentPath, rentPlaces, slugIndex, decodeSlug,
   DEFAULT_TEMPLATE, TYPE_ALT_TH,
   type Locale, type RentPlace, type RentType, type RentTemplate, type TemplateStrings, type RentOverride, type RentPageSummary,
@@ -293,10 +293,16 @@ export const loadRentPage = cache(async (rawSlug: string, locale: Locale): Promi
   const o = overrides.get(slug) ?? {}
   const pick = (s: string | null | undefined) => (typeof s === 'string' && s.trim() ? s.trim() : '')
 
-  const title = pick(locale === 'en' ? o.title_en : o.title_th) || fillTemplate(type ? t.title_type : t.title_all, v)
-  const description = pick(locale === 'en' ? o.meta_description_en : o.meta_description)
+  const customTitle = pick(locale === 'en' ? o.title_en : o.title_th)
+  const customDesc = pick(locale === 'en' ? o.meta_description_en : o.meta_description)
+  const customIntro = pick(locale === 'en' ? o.intro_en : o.intro_th)
+  const apt = type === 'apartment'
+    ? apartmentLandingCopy(locale, rentPlaceLabel(place, locale), 'near', listings.length, priceFrom)
+    : null
+  const title = customTitle || apt?.title || fillTemplate(type ? t.title_type : t.title_all, v)
+  const description = customDesc || apt?.description
     || fillTemplate(listings.length ? (type ? t.desc_type : t.desc_all) : EMPTY_COPY[locale].desc, v)
-  const intro = pick(locale === 'en' ? o.intro_en : o.intro_th)
+  const intro = customIntro || apt?.intro
     || fillTemplate(listings.length ? (type ? t.intro_type : t.intro_all) : EMPTY_COPY[locale].intro, v)
 
   const byType = countsByType(nearAll)
@@ -333,7 +339,7 @@ export const loadRentPage = cache(async (rawSlug: string, locale: Locale): Promi
   return {
     slug, basePath: '/rent' as const, place, type, placeLabel, title, description, intro, listings, priceFrom,
     searchHref: `/search?${place.kind === 'station' ? `station=${place.id}` : `landmark=${encodeURIComponent(place.id)}`}&r=5`,
-    indexable: listings.length >= INDEX_MIN && o.noindex !== true,
+    indexable: isLandingIndexable(listings.length, o.noindex),
     typeLinks, nearby,
     faq: [...buildFaq({ listings, placeLabel, type }, locale), ...(fallback?.faq[locale] ?? [])],
     highlights, body,
@@ -360,7 +366,7 @@ export async function listRentPages(): Promise<RentPageSummary[]> {
       out.push({
         slug, path: `/rent/${slug}`, placeKey: rentPlaceKey(place), placeKind: place.kind,
         placeTh: rentPlaceLabel(place, 'th'), placeEn: rentPlaceLabel(place, 'en'),
-        type, count, indexable: count >= INDEX_MIN && o?.noindex !== true, override: o,
+        type, count, indexable: isLandingIndexable(count, o?.noindex), override: o,
       })
     }
   }

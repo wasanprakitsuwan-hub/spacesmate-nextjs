@@ -76,6 +76,10 @@ const nextConfig = {
         { source: `/area/${from}`, destination: to, permanent: true },
         { source: `/en/area/${from}`, destination: `/en${to}`, permanent: true },
       ]),
+      // บางขุนนนท์ is a neighborhood, not a district. The area page lives at the
+      // usual slug; the bare name redirects there so an old or typed URL resolves.
+      { source: '/area/บางขุนนนท์', destination: '/area/ห้องเช่า-บางขุนนนท์', permanent: true },
+      { source: '/en/area/บางขุนนนท์', destination: '/en/area/ห้องเช่า-บางขุนนนท์', permanent: true },
       {
         source: '/property/-71-mr4d43l2',
         destination: '/property/เลดแบ็ค-เพลส-ที่พักสุขุมวิท-71-mr4d43l2',
