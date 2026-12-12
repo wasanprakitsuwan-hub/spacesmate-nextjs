@@ -235,6 +235,11 @@ export async function POST(req: NextRequest) {
     let published = false
     let expiresAt: string | null = null
     let blocked: string | undefined
+    // How it went live, so the browser can send listing_published without
+    // guessing. The welcome slot is the free first listing; anything else
+    // was paid for earlier and is only being used now.
+    let publishMethod: 'free' | 'paid' | undefined
+    let plan: string | undefined
     if (data?.id && fields.draft_only !== true) {
       const claim = await claimSlotDetailed(supabase, userId, data.id as string)
       blocked = claim.blocked
@@ -242,6 +247,8 @@ export async function POST(req: NextRequest) {
         await syncListingFromSlot(supabase, claim.slot)
         published = true
         expiresAt = claim.slot.expires_at
+        publishMethod = claim.slot.source === 'welcome' ? 'free' : 'paid'
+        plan = claim.slot.package_type
       }
     }
 
@@ -252,6 +259,7 @@ export async function POST(req: NextRequest) {
       // Saved as a draft because the free listing needs the email code first
       // (or its phone number already had one). /checkout?listing=<id> handles both.
       ...(blocked ? { blocked } : {}),
+      ...(publishMethod ? { publish_method: publishMethod, plan } : {}),
     })
   } catch (err: any) {
     console.error('owner POST error:', err)
@@ -306,7 +314,8 @@ export async function PATCH(req: NextRequest) {
         .single()
 
       if (draft?.listing_status === 'active') {
-        return NextResponse.json({ success: true, published: true })  // already live
+        // Already live. The client must not count this as another publish.
+        return NextResponse.json({ success: true, published: true, already_published: true })
       }
 
       // Admin listings need no slot — SpacesMate granted them, nobody bought
@@ -318,7 +327,7 @@ export async function PATCH(req: NextRequest) {
           .update({ listing_status: 'active', expires_at: null, updated_at: new Date().toISOString() })
           .eq('id', id)
         if (adminErr) throw adminErr
-        return NextResponse.json({ success: true, published: true, expires_at: null })
+        return NextResponse.json({ success: true, published: true, expires_at: null, publish_method: 'free', plan: 'admin' })
       }
 
       const { slot, blocked } = await claimSlotDetailed(supabase, userId, id)
@@ -353,7 +362,13 @@ export async function PATCH(req: NextRequest) {
 
       // The slot carries the term; the listing mirrors it.
       await syncListingFromSlot(supabase, slot)
-      return NextResponse.json({ success: true, published: true, expires_at: slot.expires_at })
+      return NextResponse.json({
+        success: true,
+        published: true,
+        expires_at: slot.expires_at,
+        publish_method: slot.source === 'welcome' ? 'free' : 'paid',
+        plan: slot.package_type,
+      })
     }
 
     // Special action: take a listing down without deleting it.
