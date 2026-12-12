@@ -11,7 +11,7 @@ import { SERVICES_T, type Locale } from '@/lib/marketing-i18n'
 /**
  * The Services page, shared by /services and /en/services.
  *
- * The three service cards carry commercial terms — 10%, 15%, ฿299/month — so the
+ * The three service cards carry commercial terms — 10%, 15%, and the listing offer — so the
  * copy lives in lib/marketing-i18n where both locales can be read side by side
  * and checked against each other.
  */
