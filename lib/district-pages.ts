@@ -42,7 +42,7 @@ import {
   rentPlacePoint, rentPlaceLabel, rentPath, isLandingIndexable, apartmentLandingCopy,
   type LandingView, type LandingListing, type RentLink, type Locale, type RentType, type RentPageSummary,
 } from '@/lib/rent-pages'
-import { defaultRentContent, splitLines, splitParagraphs } from '@/lib/rent-content'
+import { APARTMENT_AREA_LABEL, defaultRentContent, splitLines, splitParagraphs } from '@/lib/rent-content'
 
 export const DISTRICT_TEMPLATE_KEY = 'district_page_template'
 const loadDistrictTemplate = () => loadTemplateFor(DISTRICT_TEMPLATE_KEY, DEFAULT_DISTRICT_TEMPLATE)
@@ -240,8 +240,9 @@ export const loadDistrictPage = cache(async (rawSlug: string, locale: Locale): P
   const customTitle = pick(locale === 'en' ? o.title_en : o.title_th)
   const customDesc = pick(locale === 'en' ? o.meta_description_en : o.meta_description)
   const customIntro = pick(locale === 'en' ? o.intro_en : o.intro_th)
+  const aptPlace = APARTMENT_AREA_LABEL[district.key]?.[locale] ?? label
   const apt = type === 'apartment'
-    ? apartmentLandingCopy(locale, label, 'area', listings.length, priceFrom)
+    ? apartmentLandingCopy(locale, aptPlace, 'area', listings.length, priceFrom)
     : null
   let title = customTitle || apt?.title || fillTemplate(type ? t.title_type : t.title_all, v)
   let description = customDesc || apt?.description
