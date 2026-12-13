@@ -24,7 +24,7 @@ import OwnerHelpLinks from '@/components/owner/OwnerHelpLinks'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createBrowserClient } from '@/lib/supabase'
-import { trackEvent } from '@/lib/analytics'
+import { classifyListingFailure, readGaClientId, trackEvent } from '@/lib/analytics'
 import { PACKAGE_PRICE_THB, PACKAGE_IMAGE_LIMITS, PACKAGE_ALLOWS_VIDEO, pricePerMonth } from '@/lib/packages'
 import { CHECKOUT_T, type Locale } from '@/lib/checkout-i18n'
 import { localeHref } from '@/lib/routes-i18n'
@@ -181,10 +181,24 @@ function Checkout({ locale }: { locale: Locale }) {
     const d = await r.json().catch(() => ({}))
     // The free first listing asks for the email code first, as a first payment does.
     if (r.status === 403 && d?.error === 'email_unverified') { setAfterCode('publish'); setNeedCode(true); setBusy(false); return }
+    // Already live — pressing publish again must not count a second time.
+    if (d?.already_published) { setBusy(false); router.push(localeHref('/owner-dashboard', locale)); return }
+    if (!r.ok) {
+      trackEvent('listing_failed', {
+        reason:     classifyListingFailure({ error: d?.error, status: r.status }),
+        source:     freeFirst ? 'checkout_free_first' : 'checkout_free_slot',
+        listing_id: target.id,
+      })
+    }
     if (d?.error === 'phone_used') { setFreeSlots(0); setError(t.phoneUsed); setBusy(false); return }
     if (d?.error === 'free_review') { setFreeSlots(0); setError(t.freeReview); setBusy(false); return }
     if (!r.ok) { setError(d?.message || t.publishFailed); setBusy(false); return }
-    trackEvent('listing_published', { source: freeFirst ? 'checkout_free_first' : 'checkout_free_slot' })
+    trackEvent('listing_published', {
+      listing_id:     target.id,
+      publish_method: d.publish_method === 'paid' ? 'paid' : 'free',
+      plan:           d.plan,
+      source:         freeFirst ? 'checkout_free_first' : 'checkout_free_slot',
+    })
     router.push(localeHref('/owner-dashboard', locale))
   }
 
@@ -207,6 +221,8 @@ function Checkout({ locale }: { locale: Locale }) {
       if (applied) body.promotion_code_id = applied.id
       if (mode === 'publish' && target) body.publish_property_id = target.id
       if (mode === 'extend' && target)  body.extend_property_id  = target.id
+      const gaClientId = readGaClientId()
+      if (gaClientId) body.ga_client_id = gaClientId
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

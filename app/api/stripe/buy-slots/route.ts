@@ -5,6 +5,7 @@ import { isOwnerVerified } from '@/lib/email-verify'
 import { requireAuth, isErr } from '@/lib/auth-guard'
 import { promoSessionParams } from '@/lib/stripe-promo'
 import { promoUsedBy, reservePromo } from '@/lib/promo-redemption'
+import { cleanGaClientId } from '@/lib/ga4-server'
 
 /**
  * Buy a publishing slot, by card on auto-renew, for one named listing.
@@ -27,7 +28,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { package_id = 'basic', quantity = 1, publish_property_id = null, promotion_code_id = null } = await req.json()
+    const { package_id = 'basic', quantity = 1, publish_property_id = null, promotion_code_id = null, ga_client_id = null } = await req.json()
+    // Joins the webhook's listing_published hit to this browser. Dropped unless
+    // it is the id shape GA4 uses, so a client cannot stuff metadata.
+    const gaClientId = cleanGaClientId(ga_client_id)
 
     const priceId = STRIPE_PRICES[package_id as keyof typeof STRIPE_PRICES]
     if (!priceId) return NextResponse.json({ error: 'Invalid package' }, { status: 400 })
@@ -92,6 +96,7 @@ export async function POST(req: NextRequest) {
           quantity:      String(qty),
           duration_days: String(days),
           publish_property_id: publishId ?? '',
+          ...(gaClientId ? { ga_client_id: gaClientId } : {}),
         },
       },
       metadata: {
@@ -100,6 +105,7 @@ export async function POST(req: NextRequest) {
         package_id,
         quantity:      String(qty),
         publish_property_id: publishId ?? '',
+        ...(gaClientId ? { ga_client_id: gaClientId } : {}),
       },
       // sid lets the client-side purchase event carry a transaction_id, so a
       // refresh of the success page does not count as a second purchase.

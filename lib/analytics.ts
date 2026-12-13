@@ -63,6 +63,69 @@ export function trackEvent(eventName: string, params: Params = {}) {
 /** Alias matching the tracking spec's name. */
 export const track = trackEvent
 
+/**
+ * GA4 client id from the `_ga` cookie (`GA1.1.123.456` → `123.456`).
+ *
+ * Sent with checkout so the webhook's Measurement Protocol hit can join the
+ * same browser. Absent when analytics cookies were never stored — the server
+ * then uses its own stand-in id and the hit still counts, just not on this
+ * session.
+ */
+export function readGaClientId(): string | undefined {
+  if (typeof document === 'undefined') return
+  const raw = document.cookie.split('; ').find(c => c.startsWith('_ga='))?.split('=').slice(1).join('=')
+  if (!raw) return
+  try {
+    const parts = decodeURIComponent(raw).split('.')
+    if (parts.length >= 4 && /^\d{1,20}$/.test(parts[2]) && /^\d{1,20}$/.test(parts[3])) {
+      return `${parts[2]}.${parts[3]}`
+    }
+  } catch { /* a malformed cookie is not an id */ }
+  return
+}
+
+export type UploadFailReason = 'too_large' | 'network' | 'server' | 'unsupported_format'
+
+/** Map a photo-upload error onto the four reasons GA4 is given. Never the raw text. */
+export function classifyUploadFailure(message: string, status?: number): UploadFailReason {
+  const m = (message || '').toLowerCase()
+  if (
+    status === 0 || status === 408 ||
+    /failed to fetch|networkerror|network request failed|load failed|timeout|aborted|could not connect/.test(m)
+  ) return 'network'
+  // "30 MB" covers the Thai size error from the upload route ("รูปภาพใหญ่เกิน 30 MB")
+  // without putting Thai text in this module (the English-coverage check).
+  if (status === 413 || /too large|payload too large|entity too large|file size|\d+\s*mb\b/.test(m)) return 'too_large'
+  if (/unsupported|invalid image|input buffer|mime type|file type|filetype|heic/.test(m)) return 'unsupported_format'
+  return 'server'
+}
+
+/**
+ * A listing save or publish that did not go through.
+ *
+ * Reasons are a short fixed set: network, server, unauthorized, no_slot,
+ * phone_used, free_review, email_unverified. The raw API text is dropped —
+ * it can carry a database message, and it is never what we want in GA4.
+ */
+export function classifyListingFailure(input: { error?: unknown; status?: number; thrown?: unknown }): string {
+  const code = typeof input.error === 'string' ? input.error : ''
+  if (code === 'no_slot' || code === 'phone_used' || code === 'free_review' || code === 'email_unverified') return code
+  const thrownMsg = input.thrown instanceof Error
+    ? input.thrown.message
+    : typeof input.thrown === 'string' ? input.thrown : ''
+  const blob = `${code} ${thrownMsg}`.toLowerCase()
+  if (
+    input.status === 0 ||
+    /failed to fetch|networkerror|network request failed|load failed|aborted|could not connect/.test(blob)
+  ) return 'network'
+  if (/\bno_slot\b/.test(blob)) return 'no_slot'
+  if (/\bphone_used\b/.test(blob)) return 'phone_used'
+  if (/\bfree_review\b/.test(blob)) return 'free_review'
+  if (input.status === 401 || input.status === 403) return 'unauthorized'
+  if (input.status === 402) return 'no_slot'
+  return 'server'
+}
+
 function newEventId(): string {
   try { return crypto.randomUUID() } catch { return `${Date.now()}-${Math.random().toString(36).slice(2)}` }
 }
