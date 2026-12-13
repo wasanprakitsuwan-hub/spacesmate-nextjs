@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { createServerClient } from '@/lib/supabase'
+import { publicListingSlug } from '@/lib/clean-slugs'
 import { buildPropertyMetadata, joinSlug } from '@/lib/property-page'
 import PropertyPageBody from '@/components/property/PropertyPageBody'
 
@@ -19,7 +20,7 @@ export async function generateStaticParams() {
       .eq('listing_status', 'active')
       .limit(5000)
     return (data ?? [])
-      .filter(p => p.slug)
+      .filter(p => p.slug && publicListingSlug(String(p.slug)) === String(p.slug))
       .map(p => ({ slug: String(p.slug).split('/') }))
   } catch {
     return []

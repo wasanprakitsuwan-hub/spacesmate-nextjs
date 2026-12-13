@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { buildListingSlug } from '@/lib/slug'
+import { rentalUnitNumber } from '@/lib/clean-slugs'
+import { allocateListingSlug } from '@/lib/listing-slug-server'
 import { createServerClient } from '@/lib/supabase'
 import { claimSlotDetailed, countFreeSlots, listSlots, ensureWelcomeSlot, heldSlotsByListing, retireListingSlot, syncListingFromSlot } from '@/lib/slots'
 import { requireAuth, isErr } from '@/lib/auth-guard'
@@ -128,8 +129,21 @@ export async function POST(req: NextRequest) {
     )
 
     const pkg = fields.package_type || 'basic'
-    const rawSlug = fields.slug?.trim() ||
-      buildListingSlug((fields.title_th || 'listing') as string, fields.property_type as string)
+    // The form's preview is a hint. The slug that is stored is always the
+    // clean name-and-area one, with -2/-3 only when that name is taken.
+    const rawSlug = await allocateListingSlug({
+      titleTh: fields.title_th,
+      titleEn: fields.title_en,
+      district: fields.district,
+      province: fields.province,
+      address: fields.address_th,
+      propertyType: fields.property_type,
+      bedrooms: parseInt(fields.bedrooms),
+      floor: fields.floor ? parseInt(fields.floor) : null,
+      areaSqm: fields.area_sqm ? parseFloat(fields.area_sqm) : null,
+      propertyNameId: fields.property_name_id || null,
+      unitNumber: rentalUnitNumber(fields.room_types),
+    })
 
     const payload: Record<string, unknown> = {
       slug:           rawSlug,

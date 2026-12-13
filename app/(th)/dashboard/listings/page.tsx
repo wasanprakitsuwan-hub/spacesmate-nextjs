@@ -11,7 +11,7 @@ import {
   type RateType,
   type ApartmentUnitRow,
 } from '@/components/listing/SharedListingForm'
-import { slugify } from '@/lib/slug'
+import { proposeCleanSlug, publicListingSlug } from '@/lib/clean-slugs'
 import { createBrowserClient } from '@/lib/supabase'
 import { C, RADIUS } from '@/lib/ui'
 
@@ -152,21 +152,14 @@ const PRIMARY_SMALL: React.CSSProperties = { ...SMALL_BTN, background: C.teal, c
 const CARD: React.CSSProperties = { background: C.white, border: `1px solid ${C.line}`, borderRadius: RADIUS }
 
 // ── Slug helpers ──────────────────────────────────────────────────────────────
-function slugifyText(text: string): string {
-  // Thai is preserved — see lib/slug.ts for why.
-  return slugify(text, 55)
-}
-
-function buildAutoSlug(titleEn: string, titleTh: string, propertyType: string): string {
-  const shortId = Math.random().toString(36).slice(2, 7)
-  const base = slugifyText(titleEn || titleTh || 'listing') || 'listing'
-  if (['condo', 'house'].includes(propertyType)) {
-    // nested: building-name/type-shortid  → e.g. lumpini-place-suanplu/condo-ab3xy
-    const typePart = propertyType === 'condo' ? 'condo' : 'house'
-    return `${base}/${typePart}-${shortId}`
-  }
-  // flat: title-shortid  → e.g. the-room-apartment-ab3xy
-  return `${base}-${shortId}`
+function buildAutoSlug(f: { title_en: string; title_th: string; district: string; province: string; property_type: string; bedrooms: string; floor: string; area_sqm: string }): string {
+  return proposeCleanSlug({
+    titleTh: f.title_th, titleEn: f.title_en, district: f.district, province: f.province,
+    propertyType: f.property_type,
+    bedrooms: parseInt(f.bedrooms),
+    floor: f.floor ? parseInt(f.floor) : null,
+    areaSqm: f.area_sqm ? parseFloat(f.area_sqm) : null,
+  })
 }
 const RENTAL_TERM_OPTIONS = [
   { value: 'daily',     label: 'รายวัน' },
@@ -843,16 +836,17 @@ function CreateDrawer({ onClose, onCreated, initialData, forOwner = false }: { o
     setForm(f => {
       const next = { ...f, [k]: v }
       // Auto-generate slug when title changes, only if slug still looks auto-generated
-      // (i.e. user hasn't manually overridden it with something custom)
-      const isAutoSlug = !f.slug || /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(f.slug)
-      if ((k === 'title_en' || k === 'title_th' || k === 'property_type') && isAutoSlug) {
-        const titleEn = k === 'title_en' ? v : f.title_en
-        const titleTh = k === 'title_th' ? v : f.title_th
-        const type    = k === 'property_type' ? v : f.property_type
-        // Only regenerate if the base text changed (not on property_type flip alone when titles are blank)
-        if (titleEn || titleTh) {
-          next.slug = buildAutoSlug(titleEn, titleTh, type)
-        }
+      // (i.e. user hasn't manually overridden it with something custom).
+      // Thai has to count. The old ASCII-only test froze the slug on the first
+      // Thai keystroke, which is how listings shipped as ศ/condo-7itdg and
+      // ใ/house-2z3d2: one character, then the rest of the title never applied.
+      // The edit drawer does not use this, so saving an existing listing
+      // still leaves its slug alone.
+      const isAutoSlug = !f.slug || /^[\u0E00-\u0E7Fa-z0-9-]+(\/[\u0E00-\u0E7Fa-z0-9-]+)?$/.test(f.slug)
+      const slugKeys = ['title_en', 'title_th', 'district', 'province', 'property_type', 'bedrooms', 'floor', 'area_sqm']
+      if (slugKeys.includes(k) && isAutoSlug) {
+        const draft = { ...f, [k]: v }
+        if (draft.title_en || draft.title_th) next.slug = buildAutoSlug(draft)
       }
       return next
     })
@@ -1013,7 +1007,7 @@ function ForOwnerDone({ result, onClose }: { result: ForOwnerResult; onClose: ()
         </ul>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           {result.published && result.slug && (
-            <a href={`/property/${result.slug}`} target="_blank" rel="noopener noreferrer" style={{ ...SMALL_BTN, padding: '9px 18px', fontSize: 14, textDecoration: 'none' }}>ดูประกาศ</a>
+            <a href={`/property/${publicListingSlug(result.slug)}`} target="_blank" rel="noopener noreferrer" style={{ ...SMALL_BTN, padding: '9px 18px', fontSize: 14, textDecoration: 'none' }}>ดูประกาศ</a>
           )}
           <button type="button" onClick={onClose} style={{ ...PRIMARY_SMALL, padding: '9px 18px', fontSize: 14 }}>เสร็จแล้ว</button>
         </div>
@@ -1418,11 +1412,11 @@ function PublishedTab({ refreshKey, statusFilter, onStatusFilter, counts, onCoun
             return (
               <div key={p.id} style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', borderTop: `1px solid ${C.line2}`, fontSize: 14 }}>
                 <span style={{ flex: '1 1 260px', minWidth: 0 }}>
-                  <a href={`/property/${p.slug}`} target="_blank" rel="noopener noreferrer" style={LINK}>{p.title_th}</a>
+                  <a href={`/property/${publicListingSlug(p.slug)}`} target="_blank" rel="noopener noreferrer" style={LINK}>{p.title_th}</a>
                   <span style={{ display: 'block', fontSize: 12, color: C.muted }}>
                     {p.free_review_reason === 'photos' ? 'รูปภาพตรงกับ' : 'อาคาร ชั้น และขนาดห้องตรงกับ'}{' '}
                     {match
-                      ? <a href={`/property/${match.slug}`} target="_blank" rel="noopener noreferrer" style={LINK}>{match.title_th}</a>
+                      ? <a href={`/property/${publicListingSlug(match.slug)}`} target="_blank" rel="noopener noreferrer" style={LINK}>{match.title_th}</a>
                       : 'ประกาศฟรีที่ถูกลบไปแล้ว'}
                     {p.contact_email ? ` · ${p.contact_email}` : ''}
                   </span>
@@ -1495,7 +1489,7 @@ function PublishedTab({ refreshKey, statusFilter, onStatusFilter, counts, onCoun
                 <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{p.contacts_30d ?? '—'}</span>
                 <span><StateChip state={state} draft={p.listing_status === 'draft'} /></span>
                 <span style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'flex-end' }}>
-                  <a href={`/property/${p.slug}`} target="_blank" rel="noopener noreferrer" style={LINK}>ดูหน้า</a>
+                  <a href={`/property/${publicListingSlug(p.slug)}`} target="_blank" rel="noopener noreferrer" style={LINK}>ดูหน้า</a>
                   <button type="button" onClick={() => setEditTarget(p)} style={SMALL_BTN}>แก้ไข</button>
                   {state === 'expired' ? (
                     <button type="button" onClick={() => setEditTarget(p)} style={LINK_BTN}>ต่ออายุ</button>

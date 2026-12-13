@@ -21,11 +21,13 @@ import { getAmenitiesServer } from '@/lib/amenities-server'
 import AmenityIcon, { amenityIconKey } from '@/components/property/AmenityIcon'
 import { ListingLd, BreadcrumbLd } from '@/components/seo/JsonLd'
 import { createServerClient as buildingClient } from '@/lib/supabase'
-import { properties, getPropertyBySlug, fetchPropertyContent, type Property } from '@/lib/property-data'
+import { getPropertyBySlug, fetchPropertyContent, type Property } from '@/lib/property-data'
 import PropertyGallery from '@/components/property/PropertyGallery'
 import PropertyVideo from '@/components/property/PropertyVideo'
 import DescriptionBody from '@/components/property/DescriptionBody'
-import { getDbPropertyRaw, normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
+import { redirectLegacyPropertySlug } from '@/lib/listing-slug-server'
+import { projectForListing, projectPath } from '@/lib/project-pages'
+import { normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
 import { provinceLabel } from '@/lib/geo-i18n'
 import { TH_MONTHS, EN_MONTHS } from '@/lib/site-i18n'
 import { C, RADIUS, WRAP } from '@/lib/ui'
@@ -57,8 +59,12 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   // Raw room_types JSONB from DB (for apartment units, charges, etc.)
   let rawRoomTypes: any[] = []
 
-  const raw = await getDbPropertyRaw(slug)
-  const staticP = raw ? null : getPropertyBySlug(slug)
+  // Same redirect as generateMetadata. A client navigation asks for the page
+  // payload directly, and that request must 308 too.
+  const resolved = await redirectLegacyPropertySlug(slug, locale)
+  if (resolved.kind === 'missing') notFound()
+  const raw = resolved.kind === 'listing' ? resolved.raw : null
+  const staticP = resolved.kind === 'demo' ? getPropertyBySlug(slug) : null
 
   if (staticP) {
     p = staticP
@@ -82,13 +88,13 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   const schemaBody = locale === 'en' ? (contentEn || content) : content
   const schemaBodyIsEnglish = locale === 'en' && !!contentEn
 
-  // Related properties — same type, exclude current, up to 3.
-  // A database listing gets database neighbours, localised like the rest of the
-  // page. The legacy static pages keep the static array, which is the only data
-  // they have.
+  // Related properties — nearest live listings. The demo pages used to fill
+  // this strip from the static catalogue, which is how the old URLs linked to
+  // each other. A demo page with no live equivalent stays up as noindex and
+  // links nowhere in the catalogue.
   const nearbyListings = raw
     ? await getNearbyDbListings(raw, locale, 3)
-    : properties.filter((r) => r.slug !== p.slug && r.propertyType === p.propertyType).slice(0, 3).map(r => ({ p: r, km: null }))
+    : []
   const sameBuilding = raw ? await getSameBuildingListings(raw, locale, 4) : []
 
   const bedroomLabel = p.bedrooms === 0 ? t.studio : t.bedroomsValue(p.bedrooms)
@@ -134,6 +140,7 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   // Link the listing to its building. Building pages carry the highest-intent
   // queries on the site, and a page nothing links to is a page Google discounts.
   let building: { slug: string; name: string } | null = null
+  const project = raw ? await projectForListing(raw) : null
   if (raw?.property_name_id) {
     try {
       const { data: b } = await buildingClient()
@@ -252,7 +259,7 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
           // English pages point at the English home and search, not the Thai ones.
           { name: t.home, url: locale === 'en' ? 'https://spacesmate.com/en' : 'https://spacesmate.com/' },
           { name: t.search, url: locale === 'en' ? 'https://spacesmate.com/en/search' : 'https://spacesmate.com/search' },
-          ...(building ? [{ name: building.name, url: `https://spacesmate.com/building/${encodeURI(building.slug)}` }] : []),
+          ...(project ? [{ name: project.nameTh, url: `https://spacesmate.com${projectPath(project.kind, project.slug, locale)}` }] : building ? [{ name: building.name, url: `https://spacesmate.com/building/${encodeURI(building.slug)}` }] : []),
           { name: p.title, url: canonicalUrl },
         ]}
       />
@@ -260,7 +267,9 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
       <div style={{ maxWidth: WRAP, margin: '0 auto', padding: '20px 24px 0' }}>
         <nav style={{ fontSize: 13, color: C.muted, marginBottom: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           <Link href="/" style={{ color: C.muted }}>{t.home}</Link> / <Link href="/search" style={{ color: C.muted }}>{t.search}</Link>
-          {building && <> / <a href={`/building/${encodeURI(building.slug)}`} style={{ color: C.muted }}>{building.name}</a></>} / {p.title}
+          {project
+            ? <> / <Link href={projectPath(project.kind, project.slug, 'th')} style={{ color: C.muted }}>{locale === 'en' && project.nameEn ? project.nameEn : project.nameTh}</Link></>
+            : building && <> / <a href={`/building/${encodeURI(building.slug)}`} style={{ color: C.muted }}>{building.name}</a></>} / {p.title}
         </nav>
         <PropertyGallery images={p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : [])} title={p.title} locale={locale} />
       </div>

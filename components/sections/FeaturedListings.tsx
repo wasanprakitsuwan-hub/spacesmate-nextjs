@@ -8,6 +8,7 @@
 import Link from '@/components/ui/LocaleLink'
 import { Property } from '@/lib/property-data'
 import { createServerClient } from '@/lib/supabase'
+import { publicListingSlug } from '@/lib/clean-slugs'
 import FeaturedGrid, { type FeaturedCard } from '@/components/sections/FeaturedGrid'
 import { SITE_T, CARD_TERM_SUFFIX, CARD_DEFAULT_SUFFIX, type Locale } from '@/lib/site-i18n'
 import { districtLabel, provinceLabel } from '@/lib/geo-i18n'
@@ -31,7 +32,7 @@ function adaptDbListing(l: any, locale: Locale): Property {
   const suffix = CARD_TERM_SUFFIX[locale][l.rental_term] ?? CARD_DEFAULT_SUFFIX[locale]
   return {
     id: 0,
-    slug: l.slug,
+    slug: publicListingSlug(String(l.slug || '')),
     // The owner's own words, in their language where they supplied one.
     title: (locale === 'en' ? (l.title_en || l.title_th) : (l.title_th || l.title_en)) || t.untitled,
     excerpt: l.description_th || '',
