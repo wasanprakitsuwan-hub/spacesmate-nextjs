@@ -117,9 +117,9 @@ export const ABOUT_T = {
 export const SERVICES_T = {
   th: {
     metaTitle: 'บริการของเรา',
-    metaDesc: 'บริการบริหารจัดการอสังหาริมทรัพย์ให้เช่าครบวงจร ทั้งอพาร์ทเม้นท์และคอนโด พร้อมแพลตฟอร์มลงประกาศเช่าออนไลน์ เริ่มต้น ฿299/เดือน',
+    metaDesc: 'บริการบริหารจัดการอสังหาริมทรัพย์ให้เช่าครบวงจร ทั้งอพาร์ทเม้นท์และคอนโด พร้อมแพลตฟอร์มลงประกาศ ลงประกาศฟรี 3 เดือน หลังจากนั้นเริ่มต้น ฿299/เดือน',
     ogTitle: 'บริการ SpacesMate — บริหารอพาร์ทเม้นท์ คอนโด และลงประกาศเช่า',
-    ogDesc: 'บริหารทรัพย์สินครบวงจรแบบ Performance-Based และแพลตฟอร์มลงประกาศเช่าเริ่มต้น ฿299/เดือน',
+    ogDesc: 'บริหารทรัพย์สินครบวงจรแบบ Performance-Based ลงประกาศฟรี 3 เดือน หลังจากนั้นเริ่มต้น ฿299/เดือน',
 
     heading: 'บริการของเรา',
     sub: 'SpacesMate ดูแลทรัพย์สินของคุณตั้งแต่ต้นจนจบ — Performance-aligned ทุกบาทที่คุณได้ เราได้ด้วย',
@@ -136,8 +136,8 @@ export const SERVICES_T = {
     condoFeatures: ['การตลาดเพื่อหาผู้เช่า (เทียบเท่า 1 เดือน commission)', 'บริหารสัญญาเช่า', 'เก็บค่าเช่าและค่าสาธารณูปโภค', 'ประสานงานซ่อมแซม', 'รายงานทางการเงินรายเดือน', 'ระบบ EasyRenz สำหรับความโปร่งใส'],
 
     listTitle: 'แพลตฟอร์มลงประกาศ',
-    listFee: 'เริ่มต้น ฿299/เดือน',
-    listDesc: 'ลงประกาศเช่าอสังหาริมทรัพย์บน SpacesMate ด้วยระบบ Fair Rotation ที่ทำให้ทุกประกาศมีโอกาสเท่าเทียมกันในการแสดงผล',
+    listFee: 'ลงประกาศฟรี 3 เดือน',
+    listDesc: 'ลงประกาศเช่าอสังหาริมทรัพย์บน SpacesMate ด้วยระบบ Fair Rotation ที่ทำให้ทุกประกาศมีโอกาสเท่าเทียมกันในการแสดงผล ประกาศแรกของบัญชีใหม่ หลังจากนั้นเริ่มต้น ฿299/เดือน',
     listFeatures: ['เผยแพร่ทันทีหลังชำระ', 'รูปภาพและวิดีโอคุณภาพสูง', 'ระบบ Fair Rotation', 'แดชบอร์ดสถิติการเข้าชม', 'รองรับทุกประเภทอสังหา', 'ค้นหาได้ทั้งภาษาไทยและอังกฤษ'],
 
     assetLightBody: 'SpacesMate ไม่ได้เป็นเจ้าของทรัพย์สินใด ๆ เราบริหารแทนเจ้าของและได้รับค่าตอบแทนตามผลงานจริง — ยิ่งคุณได้มาก เราได้มากด้วย',
@@ -146,9 +146,9 @@ export const SERVICES_T = {
 
   en: {
     metaTitle: 'Our services',
-    metaDesc: 'End-to-end rental property management for apartments and condominiums, plus an online listing platform from ฿299/month.',
+    metaDesc: 'End-to-end rental property management for apartments and condominiums, plus an online listing platform. List free for 3 months, then from ฿299/month.',
     ogTitle: 'SpacesMate services — apartment and condo management, and rental listings',
-    ogDesc: 'Full-service, performance-based property management, and a rental listing platform from ฿299/month.',
+    ogDesc: 'Full-service, performance-based property management. List free for 3 months, then from ฿299/month.',
 
     heading: 'Our services',
     sub: 'SpacesMate looks after your property end to end — performance-aligned, so every baht you earn, we earn with you.',
@@ -165,8 +165,8 @@ export const SERVICES_T = {
     condoFeatures: ['Tenant marketing (equivalent to one month’s commission)', 'Tenancy contract administration', 'Rent and utility collection', 'Repair coordination', 'Monthly financial reporting', 'EasyRenz system for transparency'],
 
     listTitle: 'Listing platform',
-    listFee: 'From ฿299/month',
-    listDesc: 'List your rental property on SpacesMate, with Fair Rotation giving every listing an equal chance of being seen.',
+    listFee: 'List free for 3 months',
+    listDesc: 'List your rental property on SpacesMate, with Fair Rotation giving every listing an equal chance of being seen. First listing on a new account. After that, from ฿299/month.',
     listFeatures: ['Live as soon as you pay', 'High-quality photos and video', 'Fair Rotation', 'Views dashboard', 'Every property type supported', 'Searchable in Thai and English'],
 
     assetLightBody: 'SpacesMate owns no property. We manage on the owner’s behalf and are paid on results — the more you earn, the more we earn.',

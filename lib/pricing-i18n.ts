@@ -20,14 +20,14 @@ export type Locale = 'th' | 'en'
 export const PRICING_T = {
   th: {
     metaTitle: 'ราคาและแพ็กเกจ',
-    metaDesc: 'ลงประกาศเช่าอสังหาริมทรัพย์ เริ่มต้น ฿299/ประกาศ/เดือน — 1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ ยกเลิกการต่ออายุได้ทุกเมื่อ ไม่มีค่าคอมมิชชัน',
-    ogTitle: 'ราคาลงประกาศ | SpacesMate — เริ่มต้น ฿299/เดือน',
-    ogDesc: 'เลือก Basic, Standard หรือ Premium — 1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ เผยแพร่ทันที ไม่มีค่าคอมมิชชันซ่อน',
+    metaDesc: 'ลงประกาศฟรี 3 เดือน หลังจากนั้นเริ่มต้น ฿299/ประกาศ/เดือน — 1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ ยกเลิกการต่ออายุได้ทุกเมื่อ ไม่มีค่าคอมมิชชัน',
+    ogTitle: 'ราคาลงประกาศ | SpacesMate — ลงประกาศฟรี 3 เดือน',
+    ogDesc: 'ลงประกาศฟรี 3 เดือน หลังจากนั้นเลือก Basic, Standard หรือ Premium — 1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ ไม่มีค่าคอมมิชชันซ่อน',
 
     heading: 'ราคาและแพ็กเกจ',
     subhead: '1 แพ็กเกจ = ประกาศออนไลน์ 1 รายการ · ผูกกับประกาศนั้นตลอดอายุ · ยกเลิกการต่ออายุได้ทุกเมื่อ',
 
-    promoTitle: 'ประกาศแรกฟรี 3 เดือน',
+    promoTitle: 'ลงประกาศฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
     promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% การชำระครั้งแรก (โค้ด SM2026) ใช้ได้ 1 ครั้งต่อบัญชี',
 
@@ -85,14 +85,14 @@ export const PRICING_T = {
 
   en: {
     metaTitle: 'Pricing and packages',
-    metaDesc: 'List a rental property from ฿299 per listing per month — one package = one live listing. Cancel auto-renewal any time, no commission.',
-    ogTitle: 'Listing prices | SpacesMate — from ฿299/month',
-    ogDesc: 'Basic, Standard or Premium — one package = one live listing, published immediately, with no hidden commission.',
+    metaDesc: 'List free for 3 months, then from ฿299 per listing per month — one package = one live listing. Cancel auto-renewal any time, no commission.',
+    ogTitle: 'Listing prices | SpacesMate — list free for 3 months',
+    ogDesc: 'List free for 3 months, then Basic, Standard or Premium — one package = one live listing, with no hidden commission.',
 
     heading: 'Pricing and packages',
     subhead: 'One package = one live listing · tied to that listing for its whole term · cancel auto-renewal whenever you like',
 
-    promoTitle: 'First listing free for 3 months',
+    promoTitle: 'List free for 3 months',
     promoUseCode: 'Use code',
     promoDetail: 'at checkout — 20% off your first payment (code SM2026), once per account',
 

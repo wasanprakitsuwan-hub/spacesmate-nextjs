@@ -41,8 +41,8 @@ export const GUIDE_UI = {
     faqLink: 'คำถามที่พบบ่อย',
     allFaq: 'ดูคำถามทั้งหมด →',
     ctaTitle: 'พร้อมลงประกาศแล้ว?',
-    ctaBody: 'แพ็กเกจเริ่มต้น ฿299 ต่อ 30 วัน ประกาศขึ้นทันทีที่ชำระเงิน',
-    cta: 'เริ่มลงประกาศ',
+    ctaBody: 'ลงประกาศฟรี 3 เดือน ประกาศแรกของบัญชีใหม่ หลังจากนั้นแพ็กเกจเริ่มต้น ฿299 ต่อ 30 วัน',
+    cta: 'ลงประกาศฟรี 3 เดือน',
   },
   en: {
     metaTitle: 'Listing guide',
@@ -56,8 +56,8 @@ export const GUIDE_UI = {
     faqLink: 'FAQ',
     allFaq: 'See all questions →',
     ctaTitle: 'Ready to list?',
-    ctaBody: 'Packages start at ฿299 for 30 days, and your listing goes live as soon as you pay',
-    cta: 'Start listing',
+    ctaBody: 'List free for 3 months. The first listing on a new account, then packages from ฿299 for 30 days',
+    cta: 'List free for 3 months',
   },
 } as const
 
@@ -77,7 +77,7 @@ export const GUIDE_HUB_EN = {
   note: 'Our in-depth guides on renting out an apartment, deposits and lease contracts under Thai rules are written in Thai.',
   noteLink: 'Read them on the Thai site',
   ctaTitle: 'Have a room or a building to rent out?',
-  ctaBody: 'List it yourself from ฿299 per room per month, or let SpacesMate manage the whole building.',
-  ctaList: 'List your property',
+  ctaBody: 'List free for 3 months, then from ฿299 per room per month, or let SpacesMate manage the whole building.',
+  ctaList: 'List free for 3 months',
   ctaManage: 'Ask about building management',
 } as const
