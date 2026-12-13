@@ -10,6 +10,7 @@ import { AMENITY_SECTIONS, DEFAULT_AMENITIES, bySection, fetchAmenities, type Am
 import { DEFAULT_PROPERTY_TYPES, fetchPropertyTypes, type SiteType } from '@/lib/site-config'
 import BuildingAutocomplete from '@/components/listing/BuildingAutocomplete'
 import { createBrowserClient } from '@/lib/supabase'
+import { PrepareImageFailure, prepareListingImage, readUploadPayload } from '@/lib/prepare-listing-image'
 import { classifyUploadFailure, trackEvent } from '@/lib/analytics'
 import RichEditor from '@/components/RichEditor'
 
@@ -992,20 +993,19 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
   const shownCount  = visibleImageCount(packageType)
   const hiddenCount = Math.max(0, images.length - shownCount)
 
-  // ── Auth upload (owner-dashboard) ──────────────────────────────────────────
-  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string; status?: number }> {
-    return new Promise(resolve => {
-      const xhr = new XMLHttpRequest()
-      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)) }
-      xhr.onload = () => {
-        try { resolve({ ...JSON.parse(xhr.responseText), status: xhr.status }) }
-        catch { resolve({ error: 'Parse error', status: xhr.status }) }
-      }
-      xhr.onerror = () => resolve({ error: t.connectFailed, status: 0 })
-      xhr.open('POST', '/api/dashboard/upload')
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`)
-      xhr.send(fd)
-    })
+  function uploadFailure(payload: { url?: string; error?: string; failure?: 'network' | 'too-large' }): string | null {
+    if (payload.url) return null
+    if (payload.failure === 'network') return t.connectFailed
+    if (payload.failure === 'too-large') return t.fileTooLarge
+    return payload.error || t.uploadFailed
+  }
+
+  function prepareFailure(err: unknown): string {
+    const code = err instanceof PrepareImageFailure ? err.code : 'compress-failed'
+    if (code === 'not-image') return t.notAnImage
+    if (code === 'heic-failed') return t.heicConvertFailed
+    if (code === 'still-too-large') return t.imageStillTooLarge
+    return t.imagePrepareFailed
   }
 
   function notePhotoFailure(message: string, status?: number) {
@@ -1015,62 +1015,92 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
     })
   }
 
-  async function handleFiles(files: FileList) {
+  function reportUploadError(message: string, status?: number) {
+    setUploadError(message)
+    notePhotoFailure(message, status)
+  }
+
+  // ── Auth upload (owner-dashboard) ──────────────────────────────────────────
+  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string; failure?: 'network' | 'too-large'; status: number }> {
+    return new Promise(resolve => {
+      const xhr = new XMLHttpRequest()
+      xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)) }
+      xhr.onload = () => resolve({ ...readUploadPayload(xhr.status, xhr.responseText || ''), status: xhr.status })
+      xhr.onerror = () => resolve({ failure: 'network', status: 0 })
+      xhr.open('POST', '/api/dashboard/upload')
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.send(fd)
+    })
+  }
+
+  async function handleFiles(picked: File[]) {
     setUploading(true); setUploadError(''); setUploadProgress(0)
     const added: string[] = []
     let currentCount = images.length
-    const fileArr = Array.from(files).filter(() => currentCount < imageLimit)
-    if (Array.from(files).length > fileArr.length) setUploadError(t.maxImagesForPackage(imageLimit))
+    const fileArr = picked.filter(() => currentCount < imageLimit)
+    if (picked.length > fileArr.length) setUploadError(t.maxImagesForPackage(imageLimit))
     const total = fileArr.length
 
-    if (isPublic) {
-      // ── Public upload path (no auth, /api/public-upload) ──────────────────
-      for (let i = 0; i < total; i++) {
-        setUploadStatus(`${i + 1}/${total}`)
-        const fd = new globalThis.FormData()
-        fd.append('file', fileArr[i])
-        fd.append('packageId', packageType)
-        fd.append('currentCount', String(currentCount))
+    try {
+      let token = ''
+      if (!isPublic && total > 0) {
         try {
-          const r = await fetch('/api/public-upload', { method: 'POST', body: fd })
-          const d = await r.json()
-          if (d.url) { added.push(d.url); currentCount++ }
-          else {
-            const msg = d.error || t.uploadFailed
-            setUploadError(msg)
-            notePhotoFailure(msg, r.status)
-          }
+          const { data: { session: upSess } } = await createBrowserClient().auth.getSession()
+          token = upSess?.access_token ?? ''
         } catch {
-          setUploadError(t.connectFailed)
-          notePhotoFailure(t.connectFailed, 0)
+          reportUploadError(t.connectFailed, 0)
+          return
         }
-        setUploadProgress(Math.round((i + 1) / total * 100))
       }
-    } else {
-      // ── Auth upload path (with session token, /api/dashboard/upload) ───────
-      const { data: { session: upSess } } = await createBrowserClient().auth.getSession()
-      const token = upSess?.access_token ?? ''
+
       for (let i = 0; i < total; i++) {
         setUploadStatus(`${i + 1}/${total}`)
+        let file: File
+        try {
+          file = await prepareListingImage(fileArr[i])
+        } catch (err) {
+          const message = prepareFailure(err)
+          const code = err instanceof PrepareImageFailure ? err.code : 'compress-failed'
+          // 413 makes the Thai "still too large" copy classify as too_large,
+          // the same bucket a Vercel 413 page uses. HEIC / not-a-photo copy
+          // already matches unsupported_format.
+          reportUploadError(message, code === 'still-too-large' ? 413 : undefined)
+          setUploadProgress(Math.round((i + 1) / total * 100))
+          continue
+        }
+
         const fd = new globalThis.FormData()
-        fd.append('file', fileArr[i])
-        fd.append('type', 'image')
-        fd.append('packageType', packageType)
-        fd.append('currentCount', String(currentCount))
-        const d = await uploadFileXHR(fd, token, pct => {
-          setUploadProgress(Math.round((i * 100 + pct) / total))
-        })
-        if (d.url) { added.push(d.url); currentCount++ }
-        else {
-          const msg = d.error || t.uploadFailed
-          setUploadError(msg)
-          notePhotoFailure(msg, d.status)
+        fd.append('file', file)
+
+        if (isPublic) {
+          // ── Public upload path (no auth, /api/public-upload) ──────────────
+          fd.append('packageId', packageType)
+          fd.append('currentCount', String(currentCount))
+          try {
+            const r = await fetch('/api/public-upload', { method: 'POST', body: fd })
+            const payload = readUploadPayload(r.status, await r.text())
+            const failure = uploadFailure(payload)
+            if (failure) reportUploadError(failure, payload.failure === 'too-large' ? 413 : payload.failure === 'network' ? 0 : r.status)
+            else if (payload.url) { added.push(payload.url); currentCount++ }
+          } catch { reportUploadError(t.connectFailed, 0) }
+          setUploadProgress(Math.round((i + 1) / total * 100))
+        } else {
+          // ── Auth upload path (with session token, /api/dashboard/upload) ───
+          fd.append('type', 'image')
+          fd.append('packageType', packageType)
+          fd.append('currentCount', String(currentCount))
+          const d = await uploadFileXHR(fd, token, pct => {
+            setUploadProgress(Math.round((i * 100 + pct) / total))
+          })
+          const failure = uploadFailure(d)
+          if (failure) reportUploadError(failure, d.failure === 'too-large' ? 413 : d.status)
+          else if (d.url) { added.push(d.url); currentCount++ }
         }
       }
+    } finally {
+      if (added.length) onImagesChange([...images, ...added])
+      setUploading(false); setUploadProgress(0); setUploadStatus('')
     }
-
-    if (added.length) onImagesChange([...images, ...added])
-    setUploading(false); setUploadProgress(0); setUploadStatus('')
   }
 
   function setAsCover(idx: number) {
@@ -1083,16 +1113,22 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
 
   return (
     <div>
-      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple style={{ display: 'none' }} onChange={e => { if (e.target.files) handleFiles(e.target.files) }} />
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" multiple style={{ display: 'none' }} onChange={e => {
+        const input = e.currentTarget
+        const files = input.files ? Array.from(input.files) : []
+        input.value = ''
+        if (files.length) handleFiles(files)
+      }} />
       <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading || atLimit}
         style={{ width: '100%', padding: '14px 0', borderRadius: 10, border: '1.5px dashed ' + (atLimit ? '#eef0ef' : '#c7d2d0'), background: uploading ? '#f8fafc' : '#fafffe', color: atLimit ? '#94a3b8' : '#048c73', fontWeight: 600, fontSize: 13, cursor: (uploading || atLimit) ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {uploading
           ? <><span style={{ width: 16, height: 16, border: '2px solid #d1fae5', borderTopColor: '#048c73', borderRadius: '50%', animation: 'spin .7s linear infinite', display: 'inline-block' }} />{t.uploading}{uploadStatus ? ` ${uploadStatus}` : ''}…</>
           : atLimit
             ? <>{t.uploadedMax(imageLimit)}</>
-            : <>{t.chooseImages} (JPG · PNG · WebP)</>
+            : <>{t.chooseImages} (JPG · PNG · WebP · HEIC)</>
         }
       </button>
+      <p style={{ fontSize: 11, color: '#94a3b8', margin: '6px 0 0', lineHeight: 1.5 }}>{t.imageUploadHint}</p>
       {uploading && (
         <div style={{ marginTop: 6 }}>
           <div style={{ height: 5, borderRadius: 4, background: '#e8f5f0', overflow: 'hidden' }}>
