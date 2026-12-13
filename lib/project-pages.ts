@@ -5,15 +5,14 @@
  *   /condo/the-sky-sukhumvit-bang-na
  *   /house/<village>-<district>   only when 2+ houses share the village
  *   /office/<tower>-<district>    only when 2+ offices share the tower
- * Townhouses use /house/, because the stored type is house. /building stays
- * the older property-name registry.
+ * /building stays the older property-name registry. The route follows
+ * property_type, not words in the title.
  *
  * Who gets a page
  *   Condos always do, even with one unit.
- *   Houses and townhouses do when 2 or more active listings resolve to the
- *   same project (a หมู่บ้าน). Offices do when 2 or more resolve to the same
- *   tower. A single house, a single office, an apartment, a co-working space
- *   and a shophouse (อาคารพาณิชย์) do not.
+ *   Houses do when 2 or more active listings resolve to the same project.
+ *   Offices do when 2 or more resolve to the same tower. A single house, a
+ *   single office, an apartment and a co-working space do not.
  *
  * Grouping
  *   property_name_id when the listing is linked to a registered building.

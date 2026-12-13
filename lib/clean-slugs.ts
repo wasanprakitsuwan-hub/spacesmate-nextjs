@@ -2,19 +2,19 @@
  * Readable listing URLs.
  *
  * Order: building name, then the type keyword, then unit details, then the
- * district. The keyword comes from the type the owner picked:
- *   apartment, condo, house, townhouse, office, commercial-building, coworking.
- * A Thai name uses the Thai keyword (อพาร์ทเม้นท์, คอนโด, บ้าน, ทาวน์เฮ้าส์,
- * ออฟฟิศ, อาคารพาณิชย์, โคเวิร์กกิ้ง). The keyword is left out when the name
- * already contains it or an equivalent (residence counts as apartment).
+ * district. The keyword comes only from the property_type the owner picked
+ * on the form: apartment, condo, house, office, coworking. A Thai name uses
+ * the Thai keyword (อพาร์ทเม้นท์, คอนโด, บ้าน, ออฟฟิศ, โคเวิร์กกิ้ง). The
+ * keyword is left out when the name already contains it or an equivalent
+ * (residence counts as apartment). The title never changes the type.
  *
  *   the-sky-sukhumvit-condo-1-bed-fl-12-bang-na
  *   perfect-park-westgate-house-3-bed-120sqm-bang-yai
  *   p-park-residence-office-on-nut
  *
- * Unit details: a condo adds the room and the floor; a house or townhouse
- * adds bedrooms and a size or unit number (never a street); an office adds
- * size and floor only when it shares a tower with another listing.
+ * Unit details: a condo adds the room and the floor; a house adds bedrooms
+ * and a size or unit number (never a street); an office adds size and floor
+ * only when it shares a tower with another listing.
  * -2 / -3 is added only when that whole combination is already taken.
  *
  * Project pages live at /condo, /house and /office, so the project slug is
@@ -62,20 +62,12 @@ export type CleanSlugInput = {
   propertyNameId?: string | null
 }
 
-/** อาคารพาณิชย์, a shophouse, or a whole commercial building: one listing, not units. */
-export function isCommercialBuilding(input: CleanSlugInput): boolean {
-  const text = `${input.titleTh || ''} ${input.titleEn || ''} ${input.address || ''}`.toLowerCase()
-  return /อาคารพาณิชย์|ตึกแถว|shophouse|commercial building/.test(text)
-}
-
 /**
- * Stored listing types (the form and properties.property_type).
- *   project   — a project page, and unit details in the slug
+ * The five types on the listing form. The slug rule follows this value only.
+ *   project   — condo: unit details and a project page even for one listing
  *   apartment — name + type keyword + district, no project page
- *   ambiguous — apartment rule until 2+ active listings share the building,
- *               then the project rule. House (standalone vs หมู่บ้าน) and
- *               office (standalone vs a tower) are the ambiguous ones.
- *               อาคารพาณิชย์ is never ambiguous: it stays on the apartment rule.
+ *   ambiguous — house and office. The slug always follows the type. A project
+ *               page appears only when 2+ active listings share the building.
  */
 export const SLUG_RULE_BY_TYPE: Record<string, 'project' | 'apartment' | 'ambiguous'> = {
   condo: 'project',
@@ -85,28 +77,19 @@ export const SLUG_RULE_BY_TYPE: Record<string, 'project' | 'apartment' | 'ambigu
   coworking: 'apartment',
 }
 
-export type TypeKeywordId = 'apartment' | 'condo' | 'house' | 'townhouse' | 'office' | 'commercial-building' | 'coworking'
+export type TypeKeywordId = 'apartment' | 'condo' | 'house' | 'office' | 'coworking'
 
 const TYPE_KEYWORDS: Record<TypeKeywordId, { en: string; th: string; equivalents: string[] }> = {
   apartment: { en: 'apartment', th: 'อพาร์ทเม้นท์', equivalents: ['apartment', 'อพาร์ทเม้นท์', 'อพาร์ตเมนต์', 'residence', 'เรสซิเดนซ์', 'เรสซิเด้นท์', 'เรสซิเดนท์'] },
   condo: { en: 'condo', th: 'คอนโด', equivalents: ['condo', 'คอนโด', 'condominium', 'คอนโดมิเนียม'] },
   house: { en: 'house', th: 'บ้าน', equivalents: ['house', 'บ้าน', 'home'] },
-  townhouse: { en: 'townhouse', th: 'ทาวน์เฮ้าส์', equivalents: ['townhouse', 'town-house', 'ทาวน์เฮ้าส์', 'ทาวน์เฮาส์', 'ทาวน์โฮม'] },
   office: { en: 'office', th: 'ออฟฟิศ', equivalents: ['office', 'ออฟฟิศ'] },
-  'commercial-building': { en: 'commercial-building', th: 'อาคารพาณิชย์', equivalents: ['commercial-building', 'commercial', 'อาคารพาณิชย์', 'shophouse', 'ตึกแถว'] },
   coworking: { en: 'coworking', th: 'โคเวิร์กกิ้ง', equivalents: ['coworking', 'co-working', 'โคเวิร์ก', 'โคเวิร์กกิ้ง', 'โคเวิร์คกิ้ง'] },
 }
 
-function isTownhouse(input: CleanSlugInput): boolean {
-  const text = `${input.titleTh || ''} ${input.titleEn || ''}`
-  return /ทาวน์เฮ้าส์|ทาวน์เฮาส์|ทาวน์โฮม|townhouse|town house/i.test(text)
-}
-
-/** The keyword the selected type puts in the slug. Thai when the name is Thai. */
+/** The keyword for the property_type the owner selected. Thai when the name is Thai. */
 export function typeKeyword(input: CleanSlugInput): TypeKeywordId {
-  if (isCommercialBuilding(input)) return 'commercial-building'
   const t = String(input.propertyType || '').toLowerCase()
-  if (t === 'house' && isTownhouse(input)) return 'townhouse'
   if (t in TYPE_KEYWORDS) return t as TypeKeywordId
   return 'apartment'
 }
@@ -131,12 +114,11 @@ function containsKeyword(slug: string, equivalents: string[]): boolean {
 
 /**
  * Unit details, or none.
- * Condo: room + floor. House and townhouse: bedrooms, then a unit number or
- * the size, never a street. Office tower (2+ listings): size + floor.
- * Apartment, co-working, shophouse, and a standalone office: none.
+ * Condo: room + floor. House: bedrooms, then a unit number or the size,
+ * never a street. Office tower (2+ listings): size + floor.
+ * Apartment, co-working, and a standalone office: none.
  */
 function detailMode(input: CleanSlugInput): 'condo' | 'house' | 'office' | 'none' {
-  if (isCommercialBuilding(input)) return 'none'
   const t = String(input.propertyType || '').toLowerCase()
   if (t === 'condo') return 'condo'
   if (t === 'house') return 'house'
@@ -146,7 +128,6 @@ function detailMode(input: CleanSlugInput): 'condo' | 'house' | 'office' | 'none
 
 /** Project page route. Null when this listing does not belong on one. */
 export function projectKind(input: CleanSlugInput): 'condo' | 'house' | 'office' | null {
-  if (isCommercialBuilding(input)) return null
   const t = String(input.propertyType || '').toLowerCase()
   if (t === 'condo') return 'condo'
   if (t === 'house' && input.sharedProject) return 'house'
@@ -466,7 +447,7 @@ export const CLEAN_SLUG_BY_DB: Record<string, string> = {
   'อีสท์-วิวล์-เรสซิเด้นท์-eastville-residence-ms1yiei3': 'eastville-residence-lat-phrao',
   'นาราดา-เรสซิเดนซ์/condo-sapfz': 'narada-residence-pak-kret',
   'ศ/condo-7itdg': 'สโมสรพัทยา-ออฟฟิศ-บางละมุง',
-  'ทาวน์เฮ้าส์-เสรีไทย/house-ucebn': 'ทาวน์เฮ้าส์-เสรีไทย-1-bed-63-7sqm-บึงกุ่ม',
+  'ทาวน์เฮ้าส์-เสรีไทย/house-ucebn': 'ทาวน์เฮ้าส์-เสรีไทย-บ้าน-1-bed-63-7sqm-บึงกุ่ม',
   'ใ/house-2z3d2': 'casa-city-ramkhamhaeng-house-3-bed-185sqm-bang-kapi',
   'ให้เช่าบ้าน-เพอร์เฟค-พาร์ค-เวสต์เกต-3-ห้องนอน-2-ห้องน้ำ/house-cg6c8': 'perfect-park-westgate-house-3-bed-120sqm-bang-yai',
   'เช่าหอพัก-ห้องพัก-mxft1nld': 'ฟีนิกซ์-สวีท-ศรีนครินทร์-อพาร์ทเม้นท์-สวนหลวง',
@@ -516,6 +497,7 @@ export const EXTRA_SLUG_ALIASES: Record<string, string> = {
   'bannai-ratchada-soi-5-mrt-soonwatthanatham': 'บ้านใน-รัชดา-ซอย5-efa24722',
   'สโมสรพัทยา-บางละมุง': 'ศ/condo-7itdg',
   'ทาวน์เฮ้าส์-เสรีไทย-บึงกุ่ม': 'ทาวน์เฮ้าส์-เสรีไทย/house-ucebn',
+  'ทาวน์เฮ้าส์-เสรีไทย-1-bed-63-7sqm-บึงกุ่ม': 'ทาวน์เฮ้าส์-เสรีไทย/house-ucebn',
   'casa-city-ramkhamhaeng-bang-kapi': 'ใ/house-2z3d2',
   'perfect-park-westgate-bang-yai': 'ให้เช่าบ้าน-เพอร์เฟค-พาร์ค-เวสต์เกต-3-ห้องนอน-2-ห้องน้ำ/house-cg6c8',
   'ฟีนิกซ์-สวีท-ศรีนครินทร์-สวนหลวง': 'เช่าหอพัก-ห้องพัก-mxft1nld',

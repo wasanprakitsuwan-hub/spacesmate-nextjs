@@ -22,7 +22,6 @@ import {
   dbSlugForPublic,
   isSafeListingSlug,
   listingPropertyPath,
-  isCommercialBuilding,
   projectGroupKey,
   proposeCleanSlug,
   publicListingSlug,
@@ -156,12 +155,11 @@ export async function allocateListingSlug(input: CleanSlugInput): Promise<string
  * A house or an office gets a project page only when another active listing
  * already resolves to the same building. A condo always does, so this returns
  * false and the condo path ignores the flag. House slugs still carry bedrooms
- * either way. A shophouse never shares.
+ * either way. Apartment and coworking never share a project page.
  */
 async function sharesAProject(input: CleanSlugInput): Promise<boolean> {
   const t = String(input.propertyType || '').toLowerCase()
   if (t !== 'house' && t !== 'office') return false
-  if (isCommercialBuilding(input)) return false
   try {
     const { data, error } = await createServerClient()
       .from('properties')

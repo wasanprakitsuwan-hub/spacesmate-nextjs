@@ -157,7 +157,7 @@ set previous_slugs = case
       when slug = any(previous_slugs) then previous_slugs
       else array_append(previous_slugs, slug)
     end,
-    slug = 'ทาวน์เฮ้าส์-เสรีไทย-1-bed-63-7sqm-บึงกุ่ม'
+    slug = 'ทาวน์เฮ้าส์-เสรีไทย-บ้าน-1-bed-63-7sqm-บึงกุ่ม'
 where slug = 'ทาวน์เฮ้าส์-เสรีไทย/house-ucebn';
 
 update public.properties
