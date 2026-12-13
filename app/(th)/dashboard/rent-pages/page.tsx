@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createBrowserClient } from '@/lib/supabase'
 import {
-  DEFAULT_DISTRICT_TEMPLATE, DEFAULT_TEMPLATE, INDEX_MIN, RADIUS_KM, RENT_TYPES, TYPE_NAME,
+  DEFAULT_DISTRICT_TEMPLATE, DEFAULT_TEMPLATE, RADIUS_KM, RENT_TYPES, TYPE_NAME,
   type RentPageSummary, type RentTemplate, type TemplateStrings, type RentType,
 } from '@/lib/rent-slugs'
 import { defaultRentContent } from '@/lib/rent-content'
@@ -19,8 +19,8 @@ import { defaultRentContent } from '@/lib/rent-content'
  *                      give it its own title, description or intro, or to keep
  *                      it out of Google whatever its count.
  *
- * Pages are indexed automatically at INDEX_MIN listings; nothing here needs
- * doing for a page to go live.
+ * Pages are indexed automatically once they have an active listing; a page
+ * with none stays noindex. Nothing here needs doing for a page to go live.
  */
 
 async function authFetch(url: string, init: RequestInit = {}) {
@@ -167,8 +167,8 @@ export default function RentPagesAdmin() {
       </div>
       <p style={{ color: '#64748b', fontSize: 14, margin: '0 0 20px' }}>
         {kind === 'district'
-          ? <>หน้า &ldquo;ห้องเช่า เขต…&rdquo; สำหรับทุกเขต เปิดให้ Google index อัตโนมัติเมื่อมีอย่างน้อย {INDEX_MIN} ประกาศในเขตนั้น</>
-          : <>หน้า &ldquo;ห้องเช่าใกล้…&rdquo; สำหรับทุกสถานีและสถานที่ เปิดให้ Google index อัตโนมัติเมื่อมีอย่างน้อย {INDEX_MIN} ประกาศในรัศมี {RADIUS_KM} กม.</>}
+          ? <>หน้า &ldquo;ห้องเช่า เขต…&rdquo; สำหรับทุกเขต เปิดให้ Google index เมื่อมีประกาศที่ยังเปิดอยู่ในเขตนั้น หน้าไม่มีประกาศยังเป็น noindex</>
+          : <>หน้า &ldquo;ห้องเช่าใกล้…&rdquo; สำหรับทุกสถานีและสถานที่ เปิดให้ Google index เมื่อมีประกาศในรัศมี {RADIUS_KM} กม. หน้าไม่มีประกาศยังเป็น noindex</>}
         {' '}Indexable {indexedCount} หน้า · มีประกาศ {listedCount} หน้า · ทั้งหมด {ofKind.length} หน้า
       </p>
 
@@ -252,7 +252,7 @@ function Row({ p, editing, draft, setDraft, onEdit, onCancel, onSave, saving }: 
   const status = p.indexable
     ? { label: 'Indexable', bg: '#dcfce7', color: '#15803d' }
     : forced ? { label: 'Noindex (ปิดเอง)', bg: '#fee2e2', color: '#b91c1c' }
-      : { label: `Noindex (ต้องมี ${INDEX_MIN})`, bg: '#f1f5f9', color: '#64748b' }
+      : { label: 'Noindex (ยังไม่มีประกาศ)', bg: '#f1f5f9', color: '#64748b' }
   const custom = p.override && ['title_th', 'title_en', 'meta_description', 'meta_description_en', 'intro_th', 'intro_en', ...WRITEUP_KEYS]
     .some(k => (p.override as Record<string, unknown>)[k])
   const path = p.path

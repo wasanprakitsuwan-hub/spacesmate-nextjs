@@ -7,9 +7,9 @@
  *      /dashboard/rent-pages
  *   2. the hand-written guide of the /area page it replaced (FOLDED_AREAS),
  *      for those 16 type pages
- *   3. PLACE_CONTENT below, on the place's all-types page only. Type pages
- *      of the same place don't repeat it: six pages with one paragraph is
- *      duplicate content.
+ *   3. APARTMENT_AREA_CONTENT, on that district's apartment page only.
+ *   4. PLACE_CONTENT below, on the place's all-types page only. Other type
+ *      pages don't repeat it: six pages with one paragraph is duplicate content.
  *
  * PLACE_CONTENT was drafted on 25 Oct 2026 for the 21 universities, 60
  * central stations and the 20 busiest districts (keys "district:<bare Thai name>",
@@ -43,6 +43,35 @@ export function foldedSlugFor(placeKey: string, type: RentType | null): string |
   return hit ? hit[0] : null
 }
 
+/**
+ * Apartment area pages whose title should name more than the district.
+ * จตุจักร's apartment page covers the Vibhavadi side (Thatcharin Place).
+ * The phrase is what follows อพาร์ทเม้นท์ย่าน / "Apartments in".
+ */
+export const APARTMENT_AREA_LABEL: Record<string, Record<Locale, string>> = {
+  'จตุจักร': { th: 'จตุจักร วิภาวดี', en: 'Chatuchak, Vibhavadi' },
+}
+
+/** Write-up for an apartment area page, when the all-types text is the wrong focus. */
+const APARTMENT_AREA_CONTENT: Record<string, PlaceContent> = {
+  'district:จตุจักร': {
+    highlights: {
+      th: ['ถนนวิภาวดีรังสิตในเขตจตุจักร', 'อพาร์ทเม้นท์ตามแนววิภาวดี เข้าเมืองสะดวก', 'ใกล้ห้าแยกลาดพร้าว หมอชิต และตลาดนัดจตุจักร', 'ค่าเช่าเข้าถึงได้กว่าใจกลางเมือง'],
+      en: ['Vibhavadi Rangsit Road in Chatuchak', 'Apartments along Vibhavadi with an easy trip into town', 'Near Ha Yaek Lat Phrao, Mo Chit and Chatuchak Market', 'Rents below the city centre'],
+    },
+    body: {
+      th: [
+        'เขตจตุจักรไม่ได้มีแค่ตลาดนัด ช่วงถนนวิภาวดีรังสิตที่ตัดผ่านเขตนี้เป็นทางหลักขึ้นเหนือของกรุงเทพฯ อพาร์ทเม้นท์ย่านจตุจักร วิภาวดี จึงเหมาะกับคนที่เดินทางตามวิภาวดีและพหลโยธินเป็นประจำ',
+        'จากย่านนี้ไปห้าแยกลาดพร้าว หมอชิต และสถานีกลางบางซื่อได้ไม่ไกล ที่พักส่วนใหญ่เป็นอพาร์ทเม้นท์ ค่าเช่าโดยรวมต่ำกว่าใจกลางเมือง',
+      ],
+      en: [
+        'Chatuchak is more than the weekend market. Vibhavadi Rangsit Road runs through the district and is a main route north. Apartments in Chatuchak along Vibhavadi suit people who commute on Vibhavadi and Phahonyothin.',
+        'Ha Yaek Lat Phrao, Mo Chit and Krung Thep Aphiwat are not far. Housing here is mostly apartments, at rents generally below the city centre.',
+      ],
+    },
+  },
+}
+
 /** Text a page shows when it has no override of its own. */
 export function defaultRentContent(placeKey: string, type: RentType | null): RentContent | null {
   const folded = foldedSlugFor(placeKey, type)
@@ -53,6 +82,9 @@ export function defaultRentContent(placeKey: string, type: RentType | null): Ren
       body: { th: a.body_th, en: a.body_en },
       faq: { th: a.faq_th, en: a.faq_en },
     }
+  }
+  if (type === 'apartment' && APARTMENT_AREA_CONTENT[placeKey]) {
+    return { ...APARTMENT_AREA_CONTENT[placeKey], faq: { th: [], en: [] } }
   }
   const p = type === null ? PLACE_CONTENT[placeKey] : undefined
   return p ? { ...p, faq: { th: [], en: [] } } : null
@@ -961,5 +993,9 @@ export const PLACE_CONTENT: Record<string, PlaceContent> = {
   'district:ธนบุรี': {
     highlights: { th: ["วงเวียนใหญ่และตลาดพลู", "BTS วงเวียนใหญ่ โพธิ์นิมิตร และตลาดพลู", "ใกล้มหาวิทยาลัยราชภัฏบ้านสมเด็จเจ้าพระยา", "อพาร์ทเม้นท์และคอนโดราคาเข้าถึงได้"], en: ["Wongwian Yai and Talat Phlu", "BTS Wongwian Yai, Pho Nimit and Talat Phlu", "Near Bansomdejchaopraya Rajabhat University", "Affordable apartments and condos"] },
     body: { th: ["เขตธนบุรีครอบคลุมย่านวงเวียนใหญ่และตลาดพลูซึ่งขึ้นชื่อเรื่องอาหาร มี BTS สายสีลมวิ่งผ่าน นั่งข้ามแม่น้ำไปสาทรและสีลมได้โดยตรง ใกล้มหาวิทยาลัยราชภัฏบ้านสมเด็จเจ้าพระยา", "ที่พักส่วนใหญ่เป็นอพาร์ทเม้นท์และคอนโดค่าเช่าเข้าถึงได้ เหมาะกับคนทำงานย่านสีลมและสาทรที่ต้องการค่าเช่าต่ำกว่าฝั่งพระนคร"], en: ["Thon Buri covers Wongwian Yai and Talat Phlu, known for its food, with the BTS Silom Line running straight across the river to Sathon and Silom, near Bansomdejchaopraya Rajabhat University.", "Housing is mostly affordable apartments and condos, suiting people who work in Silom and Sathon and want lower rents than the Phra Nakhon side."] },
+  },
+  'district:บางขุนนนท์': {
+    highlights: { th: ["สถานี MRT บางขุนนนท์ สายสีน้ำเงิน", "ถนนจรัญสนิทวงศ์ ในเขตบางกอกน้อย", "ใกล้โรงพยาบาลศิริราช", "อพาร์ทเม้นท์ค่าเช่าต่ำกว่าฝั่งพระนคร"], en: ["MRT Bang Khun Non on the Blue Line", "Charan Sanitwong Road in Bangkok Noi", "Near Siriraj Hospital", "Apartments cheaper than the Phra Nakhon side"] },
+    body: { th: ["บางขุนนนท์เป็นย่านในเขตบางกอกน้อย ไม่ใช่เขตแยกต่างหาก สถานี MRT บางขุนนนท์อยู่บนถนนจรัญสนิทวงศ์ นั่งสายสีน้ำเงินข้ามแม่น้ำเข้าพระนครได้โดยตรง และอยู่ไม่ไกลจากโรงพยาบาลศิริราช", "ที่พักในย่านนี้ส่วนใหญ่เป็นอพาร์ทเม้นท์และห้องเช่าราคาเข้าถึงได้ เหมาะกับคนทำงานฝั่งธนและผู้ที่เดินทางเข้าเมืองด้วยรถไฟฟ้า"], en: ["Bang Khun Non is a neighborhood in Bangkok Noi, not a district of its own. MRT Bang Khun Non is on Charan Sanitwong Road, with the Blue Line straight across the river into Phra Nakhon, and Siriraj Hospital is nearby.", "Housing here is mostly affordable apartments and rooms, suiting people who work on the Thonburi side and commute in by train."] },
   },
 }

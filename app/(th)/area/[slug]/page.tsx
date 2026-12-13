@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
-import { loadDistrictPage, buildDistrictMetadata } from '@/lib/district-pages'
+import { notFound, redirect } from 'next/navigation'
+import { loadDistrictPage, buildDistrictMetadata, bareNeighborhoodTarget } from '@/lib/district-pages'
 import RentPageBody from '@/components/rent/RentPageBody'
 
 interface Props { params: { slug: string } }
@@ -18,6 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AreaPage({ params }: Props) {
   const view = await loadDistrictPage(params.slug, 'th')
-  if (!view) notFound()
+  if (!view) {
+    const target = bareNeighborhoodTarget(params.slug)
+    if (target) redirect(`/area/${target}`)
+    notFound()
+  }
   return <RentPageBody view={view} locale="th" />
 }
