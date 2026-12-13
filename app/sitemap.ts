@@ -4,7 +4,9 @@ import { listDistrictPages } from '@/lib/district-pages'
 import { hasEnglishPosts } from '@/lib/blog-links'
 import { listRentPages } from '@/lib/rent-pages'
 import { getBuildingsWithListings } from '@/lib/buildings'
+import { loadProjectPages } from '@/lib/project-pages'
 import { OWNER_GUIDES, ownerGuidePath } from '@/lib/owner-guides'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 const SITE = 'https://spacesmate.com'
 
@@ -73,8 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // ── Rent-near-a-place pages, Thai and English ───────────────────────────
-  // Station and landmark pages, all types and per type. Only those with
-  // INDEX_MIN or more listings: the rest carry robots:noindex until they have
+  // Station and landmark pages, all types and per type. Only those with at
+  // least one active listing: the rest carry robots:noindex until they have
   // stock, and this list regenerates hourly, so a page joins by itself. The 16
   // hand-written /area pages were folded into these and now 301 here.
   const rentPages: MetadataRoute.Sitemap = (await listRentPages())
@@ -93,7 +95,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── District pages, Thai and English ───────────────────────────────────
   // One all-types page per district (/area/ห้องเช่า-<district>) plus one per
   // (district, type), the pages that compete for "เช่าคอนโด บางนา" style queries.
-  // Same rule as the rent pages: only those with INDEX_MIN or more listings.
+  // Same rule as the rent pages: only those with at least one active listing.
   const districtPages: MetadataRoute.Sitemap = (await listDistrictPages())
     .filter(d => d.indexable)
     .flatMap(d => {
@@ -110,6 +112,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── Building pages ─────────────────────────────────────────────────────────
   // One per building with live inventory. Renters search by building name, so
   // these target the highest-intent queries the site has.
+  const projects = await loadProjectPages()
+  const projectPages: MetadataRoute.Sitemap = projects
+    .filter(p => p.indexable)
+    .flatMap(p => {
+      const th = encodeURI(`${SITE}/${p.kind}/${p.slug}`)
+      const en = encodeURI(`${SITE}/en/${p.kind}/${p.slug}`)
+      const alternates = { languages: { th, en, 'x-default': th } }
+      return [
+        { url: th, changeFrequency: 'weekly' as const, priority: 0.8, lastModified: now, alternates },
+        { url: en, changeFrequency: 'weekly' as const, priority: 0.7, lastModified: now, alternates },
+      ]
+    })
+
   const buildings = await getBuildingsWithListings()
   const buildingPages: MetadataRoute.Sitemap = buildings.map(b => ({
     url: encodeURI(`${SITE}/building/${b.slug}`),
@@ -151,15 +166,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         // slug may contain a second segment for condo/house (building/condo-id),
         // and Thai characters — encodeURI leaves the slashes intact and encodes
         // the Thai correctly.
-        url: encodeURI(`${SITE}/property/${p.slug}`),
+        url: encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
         lastModified: new Date(p.updated_at ?? p.created_at ?? now),
         changeFrequency: 'weekly' as const,
         priority: 0.7,
         alternates: {
           languages: {
-            th: encodeURI(`${SITE}/property/${p.slug}`),
-            en: encodeURI(`${SITE}/en/property/${p.slug}`),
-            'x-default': encodeURI(`${SITE}/property/${p.slug}`),
+            th: encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
+            en: encodeURI(`${SITE}/en/property/${publicListingSlug(p.slug)}`),
+            'x-default': encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
           },
         },
       }))
@@ -184,5 +199,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('sitemap: live data unavailable, serving static entries only', err)
   }
 
-  return [...staticPages, ...ownerGuidePages, ...rentPages, ...districtPages, ...buildingPages, ...propertyPages, ...blogPages]
+  return [...staticPages, ...ownerGuidePages, ...rentPages, ...districtPages, ...projectPages, ...buildingPages, ...propertyPages, ...blogPages]
 }

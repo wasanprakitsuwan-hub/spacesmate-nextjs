@@ -40,7 +40,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
   const steps: Array<[string, string]> = free
     ? [
         ['สร้างฉบับร่างฟรี', 'กรอกข้อมูลห้อง ยังไม่ต้องจ่าย'],
-        ['สมัครแล้วเผยแพร่', 'ประกาศแรกฟรี 3 เดือนแรก'],
+        ['สมัครแล้วเผยแพร่', 'ลงประกาศฟรี 3 เดือน'],
         promoCode
           ? [pct ? `ลด ${pct}% ครั้งแรก` : 'ส่วนลดครั้งแรก', `ชำระครั้งแรกใช้โค้ด ${promoCode}`]
           : ['ต่ออายุเมื่อครบ', 'เลือกแพ็กเกจเมื่อพร้อม'],
@@ -68,7 +68,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
     ['premium', 'Premium', `12 เดือน · รูป ${PACKAGE_IMAGE_LIMITS.premium} รูป + วิดีโอ`, PACKAGE_PRICE_THB.premium],
   ]
 
-  const ctaLabel = free ? 'เริ่มประกาศหาผู้เช่า · ฟรี 3 เดือนแรก' : 'เริ่มลงประกาศ'
+  const ctaLabel = free ? 'ลงประกาศฟรี 3 เดือน' : 'เริ่มลงประกาศ'
 
   return (
     <div className="fbl">
@@ -140,17 +140,17 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
         <div className="fbl-wrap">
           <p className="fbl-eyebrow">สำหรับเจ้าของทรัพย์</p>
           {free
-            ? <h1 className="fbl-h1">ลงประกาศให้เช่า<br /><span>ฟรี 3 เดือนแรก</span></h1>
+            ? <h1 className="fbl-h1"><span>ลงประกาศฟรี 3 เดือน</span></h1>
             : <h1 className="fbl-h1">ลงประกาศให้เช่า<br /><span>เริ่มต้น ฿{fmt(basic)}</span></h1>}
           <p className="fbl-sub">
             {free
-              ? <>สมัครใหม่ ประกาศแรกขึ้นเว็บฟรี 3 เดือนแรก ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน</>
+              ? <>ประกาศแรกของบัญชีใหม่ ขึ้นเว็บทันที ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน</>
               : <>กรอกข้อมูลห้องได้เลย ชำระแล้วประกาศขึ้นเว็บทันที ไม่มีค่าคอมมิชชัน</>}
           </p>
-          <a href={NEW} className="fbl-cta fbl-cta-light">{free ? 'เริ่มประกาศหาผู้เช่า' : 'เริ่มลงประกาศ'}</a>
+          <a href={NEW} className="fbl-cta fbl-cta-light">{ctaLabel}</a>
           <p className="fbl-trust">
             {free
-              ? <>ประกาศแรกฟรี 3 เดือน · หลังจากนั้นเริ่มต้น ฿{fmt(basic)}{promoCode ? <> · โค้ด {promoCode} {promoTitle}</> : null}</>
+              ? <>หลังจากนั้นเริ่มต้น ฿{fmt(basic)}{promoCode ? <> · โค้ด {promoCode} {promoTitle}</> : null}</>
               : <>เริ่มต้น ฿{fmt(basic)} · เผยแพร่ทันทีหลังชำระ · ไม่มีค่าคอมมิชชัน</>}
           </p>
         </div>
@@ -209,7 +209,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
         <section className="fbl-sec">
           <h2 className="fbl-h2" style={{ marginBottom: 4 }}>ราคาแพ็กเกจ</h2>
           <p style={{ margin: '0 0 14px', fontSize: 13, lineHeight: 1.6, color: '#6b6660' }}>
-            {free ? <><b style={{ color: '#037a64', fontWeight: 600 }}>ประกาศแรกของบัญชีใหม่ฟรี 3 เดือนแรก</b> · ราคาด้านล่างสำหรับต่ออายุและประกาศถัดไป</> : 'เลือกตอนชำระ'} · 1 การชำระ = 1 ประกาศ
+            {free ? <><b style={{ color: '#037a64', fontWeight: 600 }}>ลงประกาศฟรี 3 เดือน</b> · ประกาศแรกของบัญชีใหม่ · ราคาด้านล่างสำหรับต่ออายุและประกาศถัดไป</> : 'เลือกตอนชำระ'} · 1 การชำระ = 1 ประกาศ
             {promoCode ? <><br /><b style={{ color: '#a65f08', fontWeight: 600 }}>โค้ด {promoCode} {promoTitle}</b> ทุกแพ็กเกจ ใช้ได้ 1 ครั้งต่อบัญชี</> : null}
           </p>
           <div className="fbl-tiers">
@@ -230,7 +230,7 @@ export default function FbLandingBody({ freeOn, promoCode, promoTitle = '', samp
         <div className="fbl-last">
           <b>ลองกรอกดูก่อน ยังไม่ต้องจ่าย</b>
           <p>ข้อมูลที่กรอกถูกบันทึกในเครื่องไว้ให้ สมัครสมาชิกตอนกดบันทึกเท่านั้น</p>
-          <a href={NEW} className="fbl-cta fbl-cta-solid">{free ? 'เริ่มประกาศหาผู้เช่า' : 'เริ่มลงประกาศ'}</a>
+          <a href={NEW} className="fbl-cta fbl-cta-solid">{ctaLabel}</a>
         </div>
 
         <p className="fbl-legal">

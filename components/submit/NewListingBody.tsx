@@ -10,7 +10,7 @@ import { useState, useEffect, useRef, Suspense } from 'react'
 // components/ui/LocaleLink and lib/routes-i18n.
 import Link from '@/components/ui/LocaleLink'
 import { useSearchParams } from 'next/navigation'
-import { trackEvent } from '@/lib/analytics'
+import { classifyListingFailure, trackEvent } from '@/lib/analytics'
 import { MAX_IMAGES_ANY_PACKAGE } from '@/lib/packages'
 import { PROPERTY_TYPE_LABELS } from '@/lib/constants'
 import { C, RADIUS, btnStyle } from '@/lib/ui'
@@ -298,6 +298,20 @@ function SubmitNewForm({ locale }: { locale: Locale }) {
         mode,
       })
 
+      // Instant publish: a free (or already-paid) slot was free, so the API
+      // put the listing live in this request. The paid path does not — that
+      // hit is sent by the webhook, once, after Stripe confirms payment.
+      if (json.published === true) {
+        trackEvent('listing_published', {
+          listing_id:     json.listing?.id,
+          publish_method: json.publish_method === 'paid' ? 'paid' : 'free',
+          plan:           json.plan || form.package_type,
+          source:         'instant_publish',
+          property_type:  form.property_type,
+          image_count:    form.images.length,
+        })
+      }
+
       if (mode === 'draft') {
         window.location.href = '/owner-dashboard'
         return
@@ -324,6 +338,12 @@ function SubmitNewForm({ locale }: { locale: Locale }) {
       }
       toCheckout(draftId)
     } catch (err: unknown) {
+      trackEvent('listing_failed', {
+        reason:        classifyListingFailure({ thrown: err }),
+        source:        'listing_form',
+        mode,
+        property_type: form.property_type,
+      })
       setError(err instanceof Error ? err.message : t.genericError)
       setLoading(false)
     }

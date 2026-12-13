@@ -27,8 +27,8 @@ const T = {
     faq: 'คำถามที่พบบ่อย',
     nearby: 'ทำเลใกล้เคียง',
     ownerTitle: 'มีทรัพย์สินในย่านนี้?',
-    ownerBody: 'ลงประกาศหรือฝากบริหารกับ SpacesMate เข้าถึงผู้เช่าที่กำลังมองหาในย่านนี้',
-    listCta: 'เริ่มประกาศหาผู้เช่า',
+    ownerBody: 'ประกาศแรกของบัญชีใหม่ หลังจากนั้นเริ่มต้น ฿299 เข้าถึงผู้เช่าที่กำลังมองหาในย่านนี้',
+    listCta: 'ลงประกาศฟรี 3 เดือน',
     manageCta: 'ฝากบริหาร A–Z',
   },
   en: {
@@ -47,8 +47,8 @@ const T = {
     faq: 'Frequently asked questions',
     nearby: 'Nearby places',
     ownerTitle: 'Own a property here?',
-    ownerBody: 'List or manage your property with SpacesMate and reach renters looking in this area.',
-    listCta: 'Free listing',
+    ownerBody: 'First listing on a new account. After that, from ฿299. Reach renters looking in this area.',
+    listCta: 'List free for 3 months',
     manageCta: 'Full management A–Z',
   },
 } as const

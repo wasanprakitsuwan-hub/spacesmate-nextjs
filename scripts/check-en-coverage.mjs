@@ -79,6 +79,8 @@ const ALLOWED = new Map([
   ['lib/rent-slugs.ts',                         'Thai URL slugs (same in both locales) + th half of type names and template'],
   ['lib/rent-content.ts',                       'th half of the area write-ups, chosen by locale'],
   ['lib/district-pages.ts',                     'th half of the district FAQ and empty-state copy, chosen by locale'],
+  ['lib/neighborhoods.ts',                      'Thai neighborhood names matched against stored district, subdistrict and title text'],
+  ['lib/district-neighbors.ts',                 'Thai district names used as adjacency keys, the same stored values'],
   ['lib/blog-links.ts',                         'Thai place names matched against article text, not displayed'],
   ['lib/rent-pages.ts',                         'th half of empty-page copy and generated FAQ, chosen by locale'],
   ['lib/property-page.ts',                      'th half of generated listing meta descriptions, chosen by locale'],
@@ -117,6 +119,12 @@ const ALLOWED = new Map([
   ['lib/root-metadata.ts', 'the th half of the root metadata pair'],
   ['lib/property-data.ts',
    'FLAG: legacy hardcoded seed listings. Listings come from Supabase now; this is only still imported for PRICE_RANGES and a getPropertyBySlug fallback'],
+  ['lib/clean-slugs.ts',
+   'Thai URL slugs and filler words stripped when building a listing URL, not display copy'],
+  ['lib/project-pages.ts',
+   'th half of the project-page dictionary, chosen by locale'],
+  ['components/project/ProjectPageBody.tsx',
+   'breadcrumb labels chosen by locale; the rest of the copy is projectCopy()'],
 ])
 
 /**

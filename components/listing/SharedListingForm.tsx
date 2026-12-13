@@ -11,6 +11,7 @@ import { DEFAULT_PROPERTY_TYPES, fetchPropertyTypes, type SiteType } from '@/lib
 import BuildingAutocomplete from '@/components/listing/BuildingAutocomplete'
 import { createBrowserClient } from '@/lib/supabase'
 import { PrepareImageFailure, prepareListingImage, readUploadPayload } from '@/lib/prepare-listing-image'
+import { classifyUploadFailure, trackEvent } from '@/lib/analytics'
 import RichEditor from '@/components/RichEditor'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -1007,13 +1008,25 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
     return t.imagePrepareFailed
   }
 
+  function notePhotoFailure(message: string, status?: number) {
+    trackEvent('upload_failed', {
+      reason: classifyUploadFailure(message, status),
+      source: isPublic ? 'public_form' : 'owner_form',
+    })
+  }
+
+  function reportUploadError(message: string, status?: number) {
+    setUploadError(message)
+    notePhotoFailure(message, status)
+  }
+
   // ── Auth upload (owner-dashboard) ──────────────────────────────────────────
-  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string; failure?: 'network' | 'too-large' }> {
+  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string; failure?: 'network' | 'too-large'; status: number }> {
     return new Promise(resolve => {
       const xhr = new XMLHttpRequest()
       xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)) }
-      xhr.onload = () => resolve(readUploadPayload(xhr.status, xhr.responseText || ''))
-      xhr.onerror = () => resolve({ failure: 'network' })
+      xhr.onload = () => resolve({ ...readUploadPayload(xhr.status, xhr.responseText || ''), status: xhr.status })
+      xhr.onerror = () => resolve({ failure: 'network', status: 0 })
       xhr.open('POST', '/api/dashboard/upload')
       xhr.setRequestHeader('Authorization', `Bearer ${token}`)
       xhr.send(fd)
@@ -1035,7 +1048,7 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
           const { data: { session: upSess } } = await createBrowserClient().auth.getSession()
           token = upSess?.access_token ?? ''
         } catch {
-          setUploadError(t.connectFailed)
+          reportUploadError(t.connectFailed, 0)
           return
         }
       }
@@ -1046,7 +1059,12 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
         try {
           file = await prepareListingImage(fileArr[i])
         } catch (err) {
-          setUploadError(prepareFailure(err))
+          const message = prepareFailure(err)
+          const code = err instanceof PrepareImageFailure ? err.code : 'compress-failed'
+          // 413 makes the Thai "still too large" copy classify as too_large,
+          // the same bucket a Vercel 413 page uses. HEIC / not-a-photo copy
+          // already matches unsupported_format.
+          reportUploadError(message, code === 'still-too-large' ? 413 : undefined)
           setUploadProgress(Math.round((i + 1) / total * 100))
           continue
         }
@@ -1062,9 +1080,9 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
             const r = await fetch('/api/public-upload', { method: 'POST', body: fd })
             const payload = readUploadPayload(r.status, await r.text())
             const failure = uploadFailure(payload)
-            if (failure) setUploadError(failure)
+            if (failure) reportUploadError(failure, payload.failure === 'too-large' ? 413 : payload.failure === 'network' ? 0 : r.status)
             else if (payload.url) { added.push(payload.url); currentCount++ }
-          } catch { setUploadError(t.connectFailed) }
+          } catch { reportUploadError(t.connectFailed, 0) }
           setUploadProgress(Math.round((i + 1) / total * 100))
         } else {
           // ── Auth upload path (with session token, /api/dashboard/upload) ───
@@ -1075,7 +1093,7 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
             setUploadProgress(Math.round((i * 100 + pct) / total))
           })
           const failure = uploadFailure(d)
-          if (failure) setUploadError(failure)
+          if (failure) reportUploadError(failure, d.failure === 'too-large' ? 413 : d.status)
           else if (d.url) { added.push(d.url); currentCount++ }
         }
       }

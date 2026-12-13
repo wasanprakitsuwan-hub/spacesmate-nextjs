@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -50,7 +51,8 @@ export async function GET(req: NextRequest) {
     if (error) throw error
 
     // Fair Rotation: shuffle results for 'latest' sort
-    const properties = sort === 'latest' ? (data || []).sort(() => Math.random() - 0.5) : (data || [])
+    const rows = (data || []).map(row => ({ ...row, slug: publicListingSlug(String(row.slug || '')) }))
+    const properties = sort === 'latest' ? rows.sort(() => Math.random() - 0.5) : rows
 
     return NextResponse.json({ properties, total: count || 0, page, per_page: perPage })
   } catch (error) {

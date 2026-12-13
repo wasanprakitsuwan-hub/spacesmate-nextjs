@@ -288,7 +288,7 @@ export default function Navbar() {
           {/* ลงประกาศ CTA — straight to the listing form */}
           <Link href="/list-your-property/new" onClick={handleListingClick}
             className="sm-navcta"
-            style={{ background: C.teal, color: '#fff', fontWeight: 500, fontSize: 14, padding: '9px 16px', borderRadius: 6, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' }}>
+            style={{ background: C.teal, color: '#fff', fontWeight: 500, fontSize: 14, padding: '9px 16px', borderRadius: 6, cursor: 'pointer', textDecoration: 'none', display: 'inline-block', whiteSpace: 'nowrap' }}>
             {t.navListCta}
           </Link>
 
@@ -355,6 +355,9 @@ export default function Navbar() {
         .sm-burger { display: none !important; }
         .sm-navlink:hover { color: ${C.green} !important; }
         .sm-navcta:hover { background: ${C.green} !important; }
+        @media (max-width: 420px) {
+          .sm-navcta { font-size: 12.5px !important; padding: 8px 10px !important; }
+        }
         .sm-owner-pop {
           position: absolute; top: calc(100% + 6px); left: 0; width: 270px;
           background: #fff; border: 1px solid ${C.line}; border-radius: 8px; padding: 6px;
