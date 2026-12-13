@@ -26,6 +26,7 @@ import PropertyGallery from '@/components/property/PropertyGallery'
 import PropertyVideo from '@/components/property/PropertyVideo'
 import DescriptionBody from '@/components/property/DescriptionBody'
 import { redirectLegacyPropertySlug } from '@/lib/listing-slug-server'
+import { projectForListing, projectPath } from '@/lib/project-pages'
 import { normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
 import { provinceLabel } from '@/lib/geo-i18n'
 import { TH_MONTHS, EN_MONTHS } from '@/lib/site-i18n'
@@ -139,6 +140,7 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   // Link the listing to its building. Building pages carry the highest-intent
   // queries on the site, and a page nothing links to is a page Google discounts.
   let building: { slug: string; name: string } | null = null
+  const project = raw ? await projectForListing(raw) : null
   if (raw?.property_name_id) {
     try {
       const { data: b } = await buildingClient()
@@ -257,7 +259,7 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
           // English pages point at the English home and search, not the Thai ones.
           { name: t.home, url: locale === 'en' ? 'https://spacesmate.com/en' : 'https://spacesmate.com/' },
           { name: t.search, url: locale === 'en' ? 'https://spacesmate.com/en/search' : 'https://spacesmate.com/search' },
-          ...(building ? [{ name: building.name, url: `https://spacesmate.com/building/${encodeURI(building.slug)}` }] : []),
+          ...(project ? [{ name: project.nameTh, url: `https://spacesmate.com${projectPath(project.kind, project.slug, locale)}` }] : building ? [{ name: building.name, url: `https://spacesmate.com/building/${encodeURI(building.slug)}` }] : []),
           { name: p.title, url: canonicalUrl },
         ]}
       />
@@ -265,7 +267,9 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
       <div style={{ maxWidth: WRAP, margin: '0 auto', padding: '20px 24px 0' }}>
         <nav style={{ fontSize: 13, color: C.muted, marginBottom: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           <Link href="/" style={{ color: C.muted }}>{t.home}</Link> / <Link href="/search" style={{ color: C.muted }}>{t.search}</Link>
-          {building && <> / <a href={`/building/${encodeURI(building.slug)}`} style={{ color: C.muted }}>{building.name}</a></>} / {p.title}
+          {project
+            ? <> / <Link href={projectPath(project.kind, project.slug, 'th')} style={{ color: C.muted }}>{locale === 'en' && project.nameEn ? project.nameEn : project.nameTh}</Link></>
+            : building && <> / <a href={`/building/${encodeURI(building.slug)}`} style={{ color: C.muted }}>{building.name}</a></>} / {p.title}
         </nav>
         <PropertyGallery images={p.images && p.images.length > 0 ? p.images : (p.image ? [p.image] : [])} title={p.title} locale={locale} />
       </div>

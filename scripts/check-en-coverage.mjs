@@ -119,6 +119,10 @@ const ALLOWED = new Map([
    'FLAG: legacy hardcoded seed listings. Listings come from Supabase now; this is only still imported for PRICE_RANGES and a getPropertyBySlug fallback'],
   ['lib/clean-slugs.ts',
    'Thai URL slugs and filler words stripped when building a listing URL, not display copy'],
+  ['lib/project-pages.ts',
+   'th half of the project-page dictionary, chosen by locale'],
+  ['components/project/ProjectPageBody.tsx',
+   'breadcrumb labels chosen by locale; the rest of the copy is projectCopy()'],
 ])
 
 /**

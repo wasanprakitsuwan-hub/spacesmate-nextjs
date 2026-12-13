@@ -76,8 +76,11 @@ const EN_STATIC = new Set([
  * /rent — station and landmark pages. Both locales resolve the same slug set
  * from the same place list (loadRentPage ignores locale when resolving), so
  * the same reasoning as /area holds.
+ *
+ * /condo, /house, /office — project pages. The path carries the type, so
+ * the slug does not repeat it. Both locales resolve the same slug set.
  */
-const EN_DYNAMIC_PREFIXES = ['/property/', '/area/', '/rent/']
+const EN_DYNAMIC_PREFIXES = ['/property/', '/area/', '/rent/', '/condo/', '/house/', '/office/']
 
 /**
  * Thai-only, deliberately, and worth naming so nobody wonders:

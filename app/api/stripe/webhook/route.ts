@@ -6,6 +6,7 @@ import { grantSlots, extendSlotsForSubscription, claimSlot, syncListingFromSlot,
 import Stripe from 'stripe'
 import { sendNewListingAlert, sendListingConfirmation, sendPaymentConfirmation } from '@/lib/email'
 import { markPromoRedeemed } from '@/lib/promo-redemption'
+import { rentalUnitNumber } from '@/lib/clean-slugs'
 import { allocateListingSlug } from '@/lib/listing-slug-server'
 
 export async function POST(req: NextRequest) {
@@ -451,13 +452,6 @@ async function handleListingCheckout(
       // ── Auto-create a properties row so the listing is publicly visible ───
       try {
         if (sub) {
-          const slug = await allocateListingSlug({
-            titleTh: sub.title as string,
-            district: sub.district as string,
-            province: sub.province as string,
-            address: sub.address as string,
-          })
-
           const PROP_TYPE_MAP: Record<string, string> = {
             'คอนโด': 'condo', 'คอนโดมิเนียม': 'condo',
             'อพาร์ทเม้นท์': 'apartment', 'อพาร์ตเมนต์': 'apartment',
@@ -467,6 +461,17 @@ async function handleListingCheckout(
           const rawPropType = (sub.type as string) || ''
           const normalizedType = PROP_TYPE_MAP[rawPropType] ?? (rawPropType || 'apartment')
           const safeIntW = (v: unknown) => { const n = parseInt(String(v ?? ''), 10); return isNaN(n) ? null : n }
+          const slug = await allocateListingSlug({
+            titleTh: sub.title as string,
+            district: sub.district as string,
+            province: sub.province as string,
+            address: sub.address as string,
+            propertyType: normalizedType,
+            bedrooms: safeIntW(sub.bedrooms),
+            floor: safeIntW(sub.floor),
+            areaSqm: sub.size ? parseFloat(String(sub.size)) : null,
+            unitNumber: rentalUnitNumber(sub.room_types),
+          })
 
           const buildingId = await resolveBuildingId(supabase, sub.room_types)
           const { data: createdProp, error: propErr } = await supabase.from('properties').insert({

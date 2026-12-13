@@ -4,6 +4,7 @@ import { listDistrictPages } from '@/lib/district-pages'
 import { hasEnglishPosts } from '@/lib/blog-links'
 import { listRentPages } from '@/lib/rent-pages'
 import { getBuildingsWithListings } from '@/lib/buildings'
+import { loadProjectPages } from '@/lib/project-pages'
 import { OWNER_GUIDES, ownerGuidePath } from '@/lib/owner-guides'
 import { publicListingSlug } from '@/lib/clean-slugs'
 
@@ -111,6 +112,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── Building pages ─────────────────────────────────────────────────────────
   // One per building with live inventory. Renters search by building name, so
   // these target the highest-intent queries the site has.
+  const projects = await loadProjectPages()
+  const projectPages: MetadataRoute.Sitemap = projects
+    .filter(p => p.indexable)
+    .flatMap(p => {
+      const th = encodeURI(`${SITE}/${p.kind}/${p.slug}`)
+      const en = encodeURI(`${SITE}/en/${p.kind}/${p.slug}`)
+      const alternates = { languages: { th, en, 'x-default': th } }
+      return [
+        { url: th, changeFrequency: 'weekly' as const, priority: 0.8, lastModified: now, alternates },
+        { url: en, changeFrequency: 'weekly' as const, priority: 0.7, lastModified: now, alternates },
+      ]
+    })
+
   const buildings = await getBuildingsWithListings()
   const buildingPages: MetadataRoute.Sitemap = buildings.map(b => ({
     url: encodeURI(`${SITE}/building/${b.slug}`),
@@ -185,5 +199,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('sitemap: live data unavailable, serving static entries only', err)
   }
 
-  return [...staticPages, ...ownerGuidePages, ...rentPages, ...districtPages, ...buildingPages, ...propertyPages, ...blogPages]
+  return [...staticPages, ...ownerGuidePages, ...rentPages, ...districtPages, ...projectPages, ...buildingPages, ...propertyPages, ...blogPages]
 }

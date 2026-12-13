@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rentalUnitNumber } from '@/lib/clean-slugs'
 import { allocateListingSlug } from '@/lib/listing-slug-server'
 import { createServerClient } from '@/lib/supabase'
 import { requireAdmin, isErr } from '@/lib/auth-guard'
@@ -73,6 +74,12 @@ export async function POST(req: NextRequest) {
       district: body.district,
       province: body.province,
       address: body.address_th,
+      propertyType: pType,
+      bedrooms: parseInt(body.bedrooms),
+      floor: body.floor ? parseInt(body.floor) : null,
+      areaSqm: body.area_sqm ? parseFloat(body.area_sqm) : null,
+      propertyNameId: body.property_name_id || null,
+      unitNumber: rentalUnitNumber(body.room_types),
     }),
     landlord_id:    owner.userId,
     title_th:       String(body.title_th).trim(),

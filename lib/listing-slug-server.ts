@@ -22,6 +22,8 @@ import {
   dbSlugForPublic,
   isSafeListingSlug,
   listingPropertyPath,
+  isCommercialBuilding,
+  projectGroupKey,
   proposeCleanSlug,
   publicListingSlug,
   reservedListingSlugs,
@@ -127,7 +129,8 @@ export async function redirectLegacyPropertySlug(slug: string, locale: 'th' | 'e
  * when the base is taken.
  */
 export async function allocateListingSlug(input: CleanSlugInput): Promise<string> {
-  const base = proposeCleanSlug(input)
+  const shared = await sharesAProject(input)
+  const base = proposeCleanSlug({ ...input, sharedProject: shared })
   const taken = reservedListingSlugs()
   try {
     const supabase = createServerClient()
@@ -147,6 +150,38 @@ export async function allocateListingSlug(input: CleanSlugInput): Promise<string
     // mint a slug that the migration is about to give to an existing listing.
   }
   return uniqueSlug(base, taken)
+}
+
+/**
+ * A house or an office gets a project page only when another active listing
+ * already resolves to the same building. A condo always does, so this returns
+ * false and the condo path ignores the flag. House slugs still carry bedrooms
+ * either way. A shophouse never shares.
+ */
+async function sharesAProject(input: CleanSlugInput): Promise<boolean> {
+  const t = String(input.propertyType || '').toLowerCase()
+  if (t !== 'house' && t !== 'office') return false
+  if (isCommercialBuilding(input)) return false
+  try {
+    const { data, error } = await createServerClient()
+      .from('properties')
+      .select('title_th, title_en, property_type, district, province, address_th, property_name_id')
+      .eq('listing_status', 'active')
+      .limit(5000)
+    if (error || !data) return false
+    const key = projectGroupKey(input)
+    return data.some(row => projectGroupKey({
+      titleTh: row.title_th as string,
+      titleEn: row.title_en as string,
+      propertyType: row.property_type as string,
+      district: row.district as string,
+      province: row.province as string,
+      address: row.address_th as string,
+      propertyNameId: row.property_name_id as string | null,
+    }) === key)
+  } catch {
+    return false
+  }
 }
 
 /**

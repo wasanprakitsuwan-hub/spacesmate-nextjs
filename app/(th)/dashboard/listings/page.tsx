@@ -152,8 +152,14 @@ const PRIMARY_SMALL: React.CSSProperties = { ...SMALL_BTN, background: C.teal, c
 const CARD: React.CSSProperties = { background: C.white, border: `1px solid ${C.line}`, borderRadius: RADIUS }
 
 // ── Slug helpers ──────────────────────────────────────────────────────────────
-function buildAutoSlug(titleEn: string, titleTh: string, district: string, province: string): string {
-  return proposeCleanSlug({ titleTh, titleEn, district, province })
+function buildAutoSlug(f: { title_en: string; title_th: string; district: string; province: string; property_type: string; bedrooms: string; floor: string; area_sqm: string }): string {
+  return proposeCleanSlug({
+    titleTh: f.title_th, titleEn: f.title_en, district: f.district, province: f.province,
+    propertyType: f.property_type,
+    bedrooms: parseInt(f.bedrooms),
+    floor: f.floor ? parseInt(f.floor) : null,
+    areaSqm: f.area_sqm ? parseFloat(f.area_sqm) : null,
+  })
 }
 const RENTAL_TERM_OPTIONS = [
   { value: 'daily',     label: 'รายวัน' },
@@ -837,14 +843,10 @@ function CreateDrawer({ onClose, onCreated, initialData, forOwner = false }: { o
       // The edit drawer does not use this, so saving an existing listing
       // still leaves its slug alone.
       const isAutoSlug = !f.slug || /^[\u0E00-\u0E7Fa-z0-9-]+(\/[\u0E00-\u0E7Fa-z0-9-]+)?$/.test(f.slug)
-      if ((k === 'title_en' || k === 'title_th' || k === 'district' || k === 'province') && isAutoSlug) {
-        const titleEn = k === 'title_en' ? v : f.title_en
-        const titleTh = k === 'title_th' ? v : f.title_th
-        const district = k === 'district' ? v : f.district
-        const province = k === 'province' ? v : f.province
-        if (titleEn || titleTh) {
-          next.slug = buildAutoSlug(titleEn, titleTh, district, province)
-        }
+      const slugKeys = ['title_en', 'title_th', 'district', 'province', 'property_type', 'bedrooms', 'floor', 'area_sqm']
+      if (slugKeys.includes(k) && isAutoSlug) {
+        const draft = { ...f, [k]: v }
+        if (draft.title_en || draft.title_th) next.slug = buildAutoSlug(draft)
       }
       return next
     })

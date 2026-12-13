@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rentalUnitNumber } from '@/lib/clean-slugs'
 import { allocateListingSlug, attachPreviousSlug } from '@/lib/listing-slug-server'
 import { createServerClient } from '@/lib/supabase'
 import { requireAdmin, isErr } from '@/lib/auth-guard'
@@ -99,6 +100,12 @@ export async function POST(req: NextRequest) {
       district: body.district,
       province: body.province,
       address: body.address_th,
+      propertyType: body.property_type,
+      bedrooms: parseInt(body.bedrooms),
+      floor: body.floor ? parseInt(body.floor) : null,
+      areaSqm: body.area_sqm ? parseFloat(body.area_sqm) : null,
+      propertyNameId: body.property_name_id || null,
+      unitNumber: rentalUnitNumber(body.room_types),
     })
 
     // Pass room_types as-is (JSONB — contains _type markers for apt_unit, charges, rental_detail)
