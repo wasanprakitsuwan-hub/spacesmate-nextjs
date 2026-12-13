@@ -29,6 +29,7 @@
  *   which is safe because both locales resolve exactly the same slug set.
  */
 import { cache } from 'react'
+import { publicListingSlug } from '@/lib/clean-slugs'
 import { DEFAULT_OG_IMAGE } from '@/lib/root-metadata'
 import { createServerClient } from '@/lib/supabase'
 import { mergePlaces } from '@/lib/search-places'
@@ -85,7 +86,7 @@ export const loadPinnedListings = cache(async (): Promise<RentListing[]> => {
       return []
     }
     return (data ?? [])
-      .map(r => ({ ...r, lat: Number(r.lat), lng: Number(r.lng), price_from: Number(r.price_from) || 0 }) as RentListing)
+      .map(r => ({ ...r, slug: publicListingSlug(String(r.slug)), lat: Number(r.lat), lng: Number(r.lng), price_from: Number(r.price_from) || 0 }) as RentListing)
       .filter(l => l.slug && isFinite(l.lat) && isFinite(l.lng))
   } catch (err) {
     console.error('[rent-pages] listings —', err instanceof Error ? err.message : String(err))

@@ -46,9 +46,8 @@ const nextConfig = {
   // Compress responses for all pages
   compress: true,
 
-  // Listing-slug redirects are not listed here. They are resolved in
-  // lib/legacy-property-slugs.ts against the live row, so renaming the
-  // readable part of a slug does not leave a 308 pointed at a 404.
+  // Listing-slug redirects are resolved in lib/listing-slug-server.ts, not
+  // here: the destination is the clean slug, looked up from the live row.
   async redirects() {
     return [
       // 24 Oct 2026: /submit renamed to /list-your-property, and /pricing merged

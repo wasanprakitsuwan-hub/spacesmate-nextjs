@@ -9,7 +9,8 @@ import type { Metadata } from 'next'
 import { DEFAULT_OG_IMAGE } from '@/lib/root-metadata'
 import type { Property } from '@/lib/property-data'
 import { getPropertyBySlug } from '@/lib/property-data'
-import { redirectLegacyPropertySlug } from '@/lib/legacy-property-slugs'
+import { publicListingSlug } from '@/lib/clean-slugs'
+import { redirectLegacyPropertySlug } from '@/lib/listing-slug-server'
 import { createServerClient } from '@/lib/supabase'
 import { visibleImages, showsVideo } from '@/lib/packages'
 import { PROPERTY_T, TERM_SUFFIX, DEFAULT_TERM_SUFFIX, type Locale } from '@/lib/property-i18n'
@@ -150,7 +151,7 @@ export function normalizeDbListing(raw: any, locale: Locale): Property {
   const suffix = TERM_SUFFIX[locale][raw.rental_term] ?? DEFAULT_TERM_SUFFIX[locale]
   return {
     id: 0,
-    slug: raw.slug,
+    slug: publicListingSlug(String(raw.slug || '')),
     // English pages lead with the owner's English title and fall back to Thai,
     // so a listing never loses its name just because no translation exists.
     title: (locale === 'en'
@@ -255,18 +256,20 @@ export async function buildPropertyMetadata(slug: string, locale: Locale): Promi
   const t = PROPERTY_T[locale]
   // Database first. Static data is legacy demo content, and checking it first
   // let a stale entry shadow a real listing that shared a slug.
-  const raw = await getDbPropertyRaw(slug)
-  // Old slugs 308 to the live listing before any metadata is built, so a
-  // crawler never sees a 200 with a self-canonical for a duplicate.
-  if (!raw) await redirectLegacyPropertySlug(slug, locale)
-  const path = locale === 'en' ? `/en/property/${slug}` : `/property/${slug}`
+  // Coded and legacy URLs 308 before any metadata, so a crawler never
+  // sees a 200 with a self-canonical for a duplicate. The clean URL is
+  // what remains, including while the database still stores the coded slug.
+  const resolved = await redirectLegacyPropertySlug(slug, locale)
+  const raw = resolved.kind === 'listing' ? resolved.raw : null
+  const publicSlug = resolved.kind === 'listing' ? resolved.publicSlug : slug
+  const path = locale === 'en' ? `/en/property/${publicSlug}` : `/property/${publicSlug}`
   const alternates = {
     canonical: path,
     // Full set on both sides: self, twin and x-default (Thai). See lib/hreflang.
-    languages: { th: `/property/${slug}`, en: `/en/property/${slug}`, 'x-default': `/property/${slug}` },
+    languages: { th: `/property/${publicSlug}`, en: `/en/property/${publicSlug}`, 'x-default': `/property/${publicSlug}` },
   }
 
-  if (!raw) {
+  if (resolved.kind === 'demo') {
     const staticP = getPropertyBySlug(slug)
     if (staticP) {
       // No live listing wears this slug. Keep the page for anyone who has the
@@ -286,8 +289,9 @@ export async function buildPropertyMetadata(slug: string, locale: Locale): Promi
         alternates,
       }
     }
-    return { title: t.notFoundTitle }
   }
+
+  if (!raw) return { title: t.notFoundTitle, robots: { index: false, follow: false } }
 
   const facts = listingFacts(raw, locale)
   let title = (locale === 'en'

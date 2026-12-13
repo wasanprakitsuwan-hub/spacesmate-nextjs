@@ -117,8 +117,8 @@ const ALLOWED = new Map([
   ['lib/root-metadata.ts', 'the th half of the root metadata pair'],
   ['lib/property-data.ts',
    'FLAG: legacy hardcoded seed listings. Listings come from Supabase now; this is only still imported for PRICE_RANGES and a getPropertyBySlug fallback'],
-  ['lib/legacy-property-slugs.ts',
-   'Thai URL slugs of live listings (redirect targets), not display copy'],
+  ['lib/clean-slugs.ts',
+   'Thai URL slugs and filler words stripped when building a listing URL, not display copy'],
 ])
 
 /**

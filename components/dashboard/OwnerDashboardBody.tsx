@@ -15,6 +15,7 @@ import { localeHref } from '@/lib/routes-i18n'
 import ListingStatsModal from '@/components/dashboard/ListingStatsModal'
 import { C, RADIUS } from '@/lib/ui'
 import { normalisePromo, type CheckoutPromo } from '@/lib/promo'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface SubscriptionItem {
@@ -764,7 +765,7 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
                       : <span style={{ width: 72, height: 54, borderRadius: 4, background: C.tint, display: 'block' }} />}
                     <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                       {l.listing_status === 'active'
-                        ? <a href={`/property/${l.slug}`} target="_blank" rel="noopener noreferrer" title={t.viewListing} style={{ fontWeight: 500, color: C.ink, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</a>
+                        ? <a href={`/property/${publicListingSlug(l.slug)}`} target="_blank" rel="noopener noreferrer" title={t.viewListing} style={{ fontWeight: 500, color: C.ink, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</a>
                         : <span style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</span>}
                       <span style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {typeLabelFor(l.property_type, locale) ?? l.property_type} · ฿{l.price_from.toLocaleString()}{l.price_to ? `–฿${l.price_to.toLocaleString()}` : ''}

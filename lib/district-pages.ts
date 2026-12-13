@@ -20,6 +20,7 @@
  *   index it, from a single listing.
  */
 import { cache } from 'react'
+import { publicListingSlug } from '@/lib/clean-slugs'
 import { DEFAULT_OG_IMAGE } from '@/lib/root-metadata'
 import { createServerClient } from '@/lib/supabase'
 import { slugify } from '@/lib/slug'
@@ -70,6 +71,7 @@ const loadDistrictListings = cache(async (): Promise<DistrictListing[]> => {
       .filter(r => r.slug && String(r.district ?? '').trim())
       .map(r => ({
         ...r,
+        slug: publicListingSlug(String(r.slug)),
         property_type: String(r.property_type ?? '').toLowerCase(),
         price_from: Number(r.price_from) || 0,
         lat: r.lat == null ? null : Number(r.lat),

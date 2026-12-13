@@ -5,6 +5,7 @@ import { hasEnglishPosts } from '@/lib/blog-links'
 import { listRentPages } from '@/lib/rent-pages'
 import { getBuildingsWithListings } from '@/lib/buildings'
 import { OWNER_GUIDES, ownerGuidePath } from '@/lib/owner-guides'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 const SITE = 'https://spacesmate.com'
 
@@ -151,15 +152,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         // slug may contain a second segment for condo/house (building/condo-id),
         // and Thai characters — encodeURI leaves the slashes intact and encodes
         // the Thai correctly.
-        url: encodeURI(`${SITE}/property/${p.slug}`),
+        url: encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
         lastModified: new Date(p.updated_at ?? p.created_at ?? now),
         changeFrequency: 'weekly' as const,
         priority: 0.7,
         alternates: {
           languages: {
-            th: encodeURI(`${SITE}/property/${p.slug}`),
-            en: encodeURI(`${SITE}/en/property/${p.slug}`),
-            'x-default': encodeURI(`${SITE}/property/${p.slug}`),
+            th: encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
+            en: encodeURI(`${SITE}/en/property/${publicListingSlug(p.slug)}`),
+            'x-default': encodeURI(`${SITE}/property/${publicListingSlug(p.slug)}`),
           },
         },
       }))

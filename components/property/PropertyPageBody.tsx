@@ -25,8 +25,8 @@ import { getPropertyBySlug, fetchPropertyContent, type Property } from '@/lib/pr
 import PropertyGallery from '@/components/property/PropertyGallery'
 import PropertyVideo from '@/components/property/PropertyVideo'
 import DescriptionBody from '@/components/property/DescriptionBody'
-import { redirectLegacyPropertySlug } from '@/lib/legacy-property-slugs'
-import { getDbPropertyRaw, normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
+import { redirectLegacyPropertySlug } from '@/lib/listing-slug-server'
+import { normalizeDbListing, plainText, getNearbyDbListings, getSameBuildingListings } from '@/lib/property-page'
 import { provinceLabel } from '@/lib/geo-i18n'
 import { TH_MONTHS, EN_MONTHS } from '@/lib/site-i18n'
 import { C, RADIUS, WRAP } from '@/lib/ui'
@@ -58,11 +58,12 @@ export default async function PropertyPageBody({ slug, locale }: { slug: string;
   // Raw room_types JSONB from DB (for apartment units, charges, etc.)
   let rawRoomTypes: any[] = []
 
-  const raw = await getDbPropertyRaw(slug)
   // Same redirect as generateMetadata. A client navigation asks for the page
   // payload directly, and that request must 308 too.
-  if (!raw) await redirectLegacyPropertySlug(slug, locale)
-  const staticP = raw ? null : getPropertyBySlug(slug)
+  const resolved = await redirectLegacyPropertySlug(slug, locale)
+  if (resolved.kind === 'missing') notFound()
+  const raw = resolved.kind === 'listing' ? resolved.raw : null
+  const staticP = resolved.kind === 'demo' ? getPropertyBySlug(slug) : null
 
   if (staticP) {
     p = staticP

@@ -6,6 +6,7 @@ import { grantSlots, extendSlotsForSubscription, claimSlot, syncListingFromSlot,
 import Stripe from 'stripe'
 import { sendNewListingAlert, sendListingConfirmation, sendPaymentConfirmation } from '@/lib/email'
 import { markPromoRedeemed } from '@/lib/promo-redemption'
+import { allocateListingSlug } from '@/lib/listing-slug-server'
 
 export async function POST(req: NextRequest) {
   const sig  = req.headers.get('stripe-signature') ?? ''
@@ -450,13 +451,12 @@ async function handleListingCheckout(
       // ── Auto-create a properties row so the listing is publicly visible ───
       try {
         if (sub) {
-          const slug = ((sub.title || 'listing') as string)
-            .toLowerCase()
-            .replace(/[^฀-๿\w\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-')
-            .trim()
-            .slice(0, 60) + '-' + Date.now().toString(36)
+          const slug = await allocateListingSlug({
+            titleTh: sub.title as string,
+            district: sub.district as string,
+            province: sub.province as string,
+            address: sub.address as string,
+          })
 
           const PROP_TYPE_MAP: Record<string, string> = {
             'คอนโด': 'condo', 'คอนโดมิเนียม': 'condo',

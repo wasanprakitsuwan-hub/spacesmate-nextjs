@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { slugify } from '@/lib/slug'
+import { allocateListingSlug, attachPreviousSlug } from '@/lib/listing-slug-server'
 import { createServerClient } from '@/lib/supabase'
 import { requireAdmin, isErr } from '@/lib/auth-guard'
 import { claimSlotDetailed, syncListingFromSlot } from '@/lib/slots'
@@ -91,17 +91,15 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Auto-generate slug — prefer client-provided slug (already formatted correctly by the form)
-    // Fallback: build from title_en (ASCII-safe), then title_th stripped to ASCII
-    const clientSlug = (body.slug as string | undefined)?.trim()
-    const titleForSlug = (body.title_en || body.title_th || 'listing') as string
-    const propertyType  = (body.property_type as string | undefined) || 'condo'
-    const shortId = Date.now().toString(36)
-    const baseSlugPart  = slugify(titleForSlug, 55)
-    const fallbackSlug = ['condo', 'house'].includes(propertyType)
-      ? `${baseSlugPart || 'listing'}/${propertyType}-${shortId}`
-      : `${baseSlugPart || 'listing'}-${shortId}`
-    const rawSlug = clientSlug || fallbackSlug
+    // Always the clean name-and-area slug. The form shows a preview of the
+    // same function; -2/-3 is decided here, where we can see what is taken.
+    const rawSlug = await allocateListingSlug({
+      titleTh: body.title_th,
+      titleEn: body.title_en,
+      district: body.district,
+      province: body.province,
+      address: body.address_th,
+    })
 
     // Pass room_types as-is (JSONB — contains _type markers for apt_unit, charges, rental_detail)
     const roomTypes = Array.isArray(body.room_types) ? body.room_types : []
@@ -232,6 +230,9 @@ export async function PATCH(req: NextRequest) {
         update[k] = fields[k] === '' ? null : fields[k]
       }
     }
+    // A renamed slug keeps the old URL working once previous_slugs exists.
+    // Before that migration, this is a no-op and the save still goes through.
+    if (typeof update.slug === 'string') await attachPreviousSlug(supabase, id, update)
 
     // room_types passed as-is (JSONB with _type markers) — no normalisation needed
 
