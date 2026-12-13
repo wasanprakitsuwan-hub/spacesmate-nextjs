@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createBrowserClient } from '@/lib/supabase'
 import PhonePrompt from '@/components/auth/PhonePrompt'
-import { trackEvent } from '@/lib/analytics'
+import { classifyListingFailure, trackEvent } from '@/lib/analytics'
 import { PACKAGE_PRICE_THB, PACKAGE_IMAGE_LIMITS } from '@/lib/packages'
 import {
   FormState, ApartmentUnitRow, CondoRentalDetail, RentalCharges,
@@ -15,6 +15,7 @@ import { localeHref } from '@/lib/routes-i18n'
 import ListingStatsModal from '@/components/dashboard/ListingStatsModal'
 import { C, RADIUS } from '@/lib/ui'
 import { normalisePromo, type CheckoutPromo } from '@/lib/promo'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface SubscriptionItem {
@@ -192,17 +193,29 @@ function CreateDrawer({ userId, userEmail, onClose, onCreated, locale }: { userI
       // splitting drafts from slots: an abandonment before this event means the
       // FORM lost them; an abandonment after it means the PRICE did.
       trackEvent(d?.published ? 'listing_published' : 'listing_draft_saved', {
+        listing_id:    d?.listing?.id,
         property_type: form.property_type,
         image_count:   (form.images ?? []).length,
         source:        'owner_dashboard',
         had_free_slot: Boolean(d?.published),
+        ...(d?.published ? {
+          publish_method: d.publish_method === 'paid' ? 'paid' : 'free',
+          plan:           d.plan || form.package_type,
+        } : {}),
       })
 
       if (d?.published === false || d?.listing?.listing_status === 'draft') {
         alert(t.savedAsDraft)
       }
       onCreated(); onClose()
-    } catch (err: any) { setError(err.message || t.error) }
+    } catch (err: any) {
+      trackEvent('listing_failed', {
+        reason:        classifyListingFailure({ thrown: err }),
+        source:        'owner_dashboard_create',
+        property_type: form.property_type,
+      })
+      setError(err.message || t.error)
+    }
     finally { setSaving(false) }
   }
 
@@ -599,7 +612,17 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
       window.location.href = checkoutFor('listing', id)
       return
     }
+    if (json?.already_published) {
+      await load()
+      setPublishing(null)
+      return
+    }
     if (!res.ok) {
+      trackEvent('listing_failed', {
+        reason:     classifyListingFailure({ error: json?.error, status: res.status }),
+        source:     'owner_dashboard_publish',
+        listing_id: id,
+      })
       if (json?.error === 'phone_used' || json?.error === 'free_review') {
         trackEvent('listing_publish_blocked', { reason: json.error, source: 'publish_button' })
         setPublishError(json.error === 'phone_used' ? t.phoneUsed : t.freeReview)
@@ -614,7 +637,12 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
       setPublishing(null)
       return
     }
-    trackEvent('listing_published', { source: 'draft_publish' })
+    trackEvent('listing_published', {
+      listing_id:     id,
+      publish_method: json?.publish_method === 'paid' ? 'paid' : 'free',
+      plan:           json?.plan,
+      source:         'draft_publish',
+    })
     await load()
     setPublishing(null)
   }
@@ -764,7 +792,7 @@ export default function OwnerDashboardBody({ locale = 'th' }: { locale?: Locale 
                       : <span style={{ width: 72, height: 54, borderRadius: 4, background: C.tint, display: 'block' }} />}
                     <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                       {l.listing_status === 'active'
-                        ? <a href={`/property/${l.slug}`} target="_blank" rel="noopener noreferrer" title={t.viewListing} style={{ fontWeight: 500, color: C.ink, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</a>
+                        ? <a href={`/property/${publicListingSlug(l.slug)}`} target="_blank" rel="noopener noreferrer" title={t.viewListing} style={{ fontWeight: 500, color: C.ink, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</a>
                         : <span style={{ fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.title_th}</span>}
                       <span style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {typeLabelFor(l.property_type, locale) ?? l.property_type} · ฿{l.price_from.toLocaleString()}{l.price_to ? `–฿${l.price_to.toLocaleString()}` : ''}

@@ -51,7 +51,7 @@ export const CONTACT_T = {
     pageSub: 'เลือกเรื่องที่ต้องการ เพื่อให้ถึงทีมที่ตอบได้เร็วที่สุด',
     routes: [
       { title: 'ผู้เช่า สอบถามห้อง', desc: 'ทักผู้ลงประกาศจากหน้าประกาศได้โดยตรง หรือถามทีมงานทาง LINE', cta: 'LINE @spacesmate →', href: 'https://line.me/R/ti/p/@spacesmate' },
-      { title: 'เจ้าของ ลงประกาศ', desc: 'ลงประกาศเองเริ่มต้น ฿299 ต่อ 30 วัน เผยแพร่ทันทีหลังชำระ', cta: 'ลงประกาศหาผู้เช่า →', href: '/list-your-property' },
+      { title: 'เจ้าของ ลงประกาศ', desc: 'ลงประกาศฟรี 3 เดือน ประกาศแรกของบัญชีใหม่ หลังจากนั้นเริ่มต้น ฿299 ต่อ 30 วัน', cta: 'ลงประกาศฟรี 3 เดือน →', href: '/list-your-property' },
       { title: 'เจ้าของอาคาร ให้เราบริหาร', desc: 'ลงทะเบียนให้ทีมงานติดต่อกลับ และประเมินรายได้อาคาร', cta: 'บริการบริหารอาคาร →', href: '/manage#enquiry' },
     ],
     lineNote: 'ตอบเร็วที่สุดในเวลาทำการ',
@@ -96,7 +96,7 @@ export const CONTACT_T = {
     pageSub: 'Pick what you need so it reaches the team that can answer fastest',
     routes: [
       { title: 'Renters: ask about a room', desc: 'Message the owner straight from the listing page, or ask our team on LINE', cta: 'LINE @spacesmate →', href: 'https://line.me/R/ti/p/@spacesmate' },
-      { title: 'Owners: list a property', desc: 'List it yourself from ฿299 for 30 days, live as soon as you pay', cta: 'List your property →', href: '/list-your-property' },
+      { title: 'Owners: list a property', desc: 'List free for 3 months. First listing on a new account. After that, from ฿299 for 30 days', cta: 'List free for 3 months →', href: '/list-your-property' },
       { title: 'Building owners: let us manage', desc: 'Ask our team to call you and assess your building\'s income', cta: 'Building management →', href: '/manage#enquiry' },
     ],
     lineNote: 'Fastest reply during office hours',
@@ -263,7 +263,7 @@ export const SEARCH_T = {
 export const SUBMIT_T = {
   th: {
     metaTitle: 'ลงประกาศให้เช่า',
-    metaDesc: 'ลงประกาศเช่าอพาร์ทเม้นท์ คอนโด บ้าน ออฟฟิศ หรือโคเวิร์กกิ้งสเปซ เริ่มต้นเพียง ฿299/เดือน เผยแพร่ทันทีหลังชำระ เข้าถึงผู้เช่าที่กำลังมองหาจริงๆ',
+    metaDesc: 'ลงประกาศฟรี 3 เดือน สำหรับอพาร์ทเม้นท์ คอนโด บ้าน ออฟฟิศ หรือโคเวิร์กกิ้งสเปซ หลังจากนั้นเริ่มต้น ฿299/เดือน เข้าถึงผู้เช่าที่กำลังมองหาจริงๆ',
 
     heroTitleA: 'ลงประกาศเช่ากับ',
     heroTitleB: 'เริ่มต้น ฿299/เดือน',
@@ -304,8 +304,8 @@ export const SUBMIT_T = {
     why1Body: 'เข้าถึงคนที่เสิร์ชหาห้องเช่าออนไลน์โดยตรง ไม่ต้องรอลุ้นจากป้ายไวนิลหรือปากต่อปาก',
     why2Title: 'ประกาศถูกต้อง ข้อมูลแม่นยำ',
     why2Body: 'ระบบตรวจสอบให้ประกาศอัปเดตอยู่เสมอ ผู้เช่าเห็นข้อมูลจริง ลดการติดต่อที่เสียเวลา',
-    why3Title: 'เริ่มต้นเพียง ฿299/เดือน',
-    why3Body: 'แพ็กเกจรายเดือนถึงรายปี คุ้มค่ากว่าค่าคอมมิชชันแบบเดิมหลายเท่า',
+    why3Title: 'ลงประกาศฟรี 3 เดือน',
+    why3Body: 'ประกาศแรกของบัญชีใหม่ ไม่ต้องใช้โค้ด หลังจากนั้นแพ็กเกจเริ่มต้น ฿299 ต่อเดือน คุ้มกว่าค่าคอมมิชชันแบบเดิมหลายเท่า',
     why4Title: 'ไม่ต้องจ่ายเพื่อขึ้นหน้าแรก',
     why4Body: 'ระบบสุ่มแสดงผลเท่าเทียมทุกประกาศ ทุกเจ้าของมีสิทธิ์เท่ากัน ไม่มีใครได้เปรียบ',
 
@@ -322,10 +322,10 @@ export const SUBMIT_T = {
     ownersTitle: 'ลงประกาศปล่อยเช่า',
     ownersBody: 'ให้ผู้เช่าที่กำลังมองหาจริงๆ เจอห้องของคุณ สร้างประกาศเองง่ายๆ ใน 3 ขั้นตอน บัญชีใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด',
     ownersCta1: 'เริ่มลงประกาศเลย',
-    heroFreeB: 'ประกาศแรกฟรี 3 เดือน',
-    heroFreeSub: 'สมัครใหม่ กรอกข้อมูลห้องใน 10 นาที ประกาศขึ้นเว็บทันที ให้ผู้เช่าที่กำลังหาห้องติดต่อคุณโดยตรง',
-    heroFreeCta: 'เริ่มประกาศหาผู้เช่า',
-    heroFreeTrust: 'ไม่ต้องใช้โค้ด · ไม่ต้องผูกบัตร · ไม่มีค่าคอมมิชชัน',
+    heroFreeB: 'ลงประกาศฟรี 3 เดือน',
+    heroFreeSub: 'สมัครใหม่ กรอกข้อมูลห้องใน 10 นาที ประกาศแรกขึ้นเว็บทันที ให้ผู้เช่าที่กำลังหาห้องติดต่อคุณโดยตรง',
+    heroFreeCta: 'ลงประกาศฟรี 3 เดือน',
+    heroFreeTrust: 'ประกาศแรกของบัญชีใหม่ · หลังจากนั้นเริ่มต้น ฿299 · ไม่มีค่าคอมมิชชัน',
     heroPaidTrust: 'เผยแพร่ทันทีหลังชำระ · ไม่มีค่าคอมมิชชัน',
     ownersCta2: 'อยากให้เราดูแลทั้งอาคาร',
 
@@ -340,7 +340,7 @@ export const SUBMIT_T = {
     note2B: 'แพ็กเกจกำหนดแค่ว่าแสดงบนเว็บไซต์กี่รูป อัปเกรดแล้วส่วนที่เหลือแสดงทันที',
     note3: 'แพ็กเกจสูงสุด 12 เดือน เพื่อให้ประกาศได้รับการอัปเดตเสมอ — ข้อมูลแม่นกว่าเว็บอื่น',
 
-    promoTitle: 'ประกาศแรกฟรี 3 เดือน',
+    promoTitle: 'ลงประกาศฟรี 3 เดือน',
     promoUseCode: 'ใช้โค้ด',
     promoDetail: 'ขั้นตอนสุดท้าย — ลด 20% การชำระครั้งแรก (โค้ด SM2026) ใช้ได้ 1 ครั้งต่อบัญชี',
 
@@ -352,13 +352,13 @@ export const SUBMIT_T = {
     draftBody: 'ประกาศแรกของบัญชีใหม่เผยแพร่ฟรี 3 เดือน ประกาศถัดไปบันทึกเป็นฉบับร่างไว้ได้ พร้อมเมื่อไหร่ค่อยเลือกแพ็กเกจในแดชบอร์ด',
 
     closingTitle: 'พร้อมปล่อยเช่าแล้วหรือยัง?',
-    closingBody: 'ประกาศแรกฟรี 3 เดือน หลังจากนั้นแพ็กเกจเริ่มต้นเพียง ฿299',
+    closingBody: 'ลงประกาศฟรี 3 เดือน หลังจากนั้นแพ็กเกจเริ่มต้นเพียง ฿299',
 
     // Round 6 (26 Oct 2026): promo banner, sample card, step screenshots.
     promoSub: 'ใส่โค้ดนี้ในขั้นตอนชำระเงิน ส่วนลดจะหักก่อนจ่าย ใช้ได้ทุกแพ็กเกจ 1 ครั้งต่อบัญชี รวมถึงตอนต่ออายุหลังครบ 3 เดือนฟรี',
-    freeFirstTitle: 'ประกาศแรกฟรี 3 เดือน',
-    freeFirstSub: 'สำหรับบัญชีที่สมัครใหม่ ไม่ต้องใช้โค้ด นับ 3 เดือนจากวันที่เผยแพร่ ครบกำหนดประกาศจะพักไว้ เลือกแพ็กเกจเพื่อต่ออายุได้ทุกเมื่อ',
-    freeFirstPill: 'ประกาศแรกฟรี 3 เดือน',
+    freeFirstTitle: 'ลงประกาศฟรี 3 เดือน',
+    freeFirstSub: 'สำหรับบัญชีที่สมัครใหม่ ไม่ต้องใช้โค้ด นับ 3 เดือนจากวันที่เผยแพร่ หลังจากนั้นเริ่มต้น ฿299 ครบกำหนดประกาศจะพักไว้ เลือกแพ็กเกจเพื่อต่ออายุได้ทุกเมื่อ',
+    freeFirstPill: 'ลงประกาศฟรี 3 เดือน',
     copyCode: 'คัดลอกโค้ด',
     copied: 'คัดลอกแล้ว',
     useCode: 'ใช้โค้ด',
@@ -393,7 +393,7 @@ export const SUBMIT_T = {
   },
   en: {
     metaTitle: 'List your property',
-    metaDesc: 'List an apartment, condo, house, office or co-working space from ฿299/month. Live as soon as you pay, in front of renters who are actively looking.',
+    metaDesc: 'List an apartment, condo, house, office or co-working space free for 3 months. After that, from ฿299/month, in front of renters who are actively looking.',
 
     heroTitleA: 'List your rental with',
     heroTitleB: 'from ฿299/month',
@@ -434,8 +434,8 @@ export const SUBMIT_T = {
     why1Body: 'Reach people searching for a rental online, rather than hoping a banner or word of mouth finds them.',
     why2Title: 'Listings that stay accurate',
     why2Body: 'The system keeps listings up to date, so renters see real information and you waste less time on dead enquiries.',
-    why3Title: 'From ฿299/month',
-    why3Body: 'Monthly to annual packages — many times cheaper than a traditional agent’s commission.',
+    why3Title: 'List free for 3 months',
+    why3Body: 'The first listing on a new account needs no code. After that, packages start at ฿299 a month — many times cheaper than a traditional agent’s commission.',
     why4Title: 'No paying for the front page',
     why4Body: 'Every listing is shuffled on equal terms. Every owner has the same chance, and nobody can buy an advantage.',
 
@@ -452,10 +452,10 @@ export const SUBMIT_T = {
     ownersTitle: 'List your property to let',
     ownersBody: 'Let renters who are actually looking find your room. Create the listing yourself in three simple steps. New accounts list their first property free for 3 months, no code needed.',
     ownersCta1: 'Start listing',
-    heroFreeB: 'First listing free for 3 months',
-    heroFreeSub: 'New accounts fill in the room details in about 10 minutes and go live straight away, so renters who are searching contact you directly.',
-    heroFreeCta: 'Free listing',
-    heroFreeTrust: 'No code · No card · No commission',
+    heroFreeB: 'List free for 3 months',
+    heroFreeSub: 'New accounts fill in the room details in about 10 minutes and the first listing goes live straight away, so renters who are searching contact you directly.',
+    heroFreeCta: 'List free for 3 months',
+    heroFreeTrust: 'First listing on a new account · then from ฿299 · no commission',
     heroPaidTrust: 'Live as soon as you pay · No commission',
     ownersCta2: 'Have us manage the whole building',
 
@@ -470,7 +470,7 @@ export const SUBMIT_T = {
     note2B: 'The package only decides how many photos show on the website; upgrade and the rest appear immediately.',
     note3: 'Packages run to 12 months at most, so listings stay updated — which is why the data here is more accurate than elsewhere.',
 
-    promoTitle: 'First listing free for 3 months',
+    promoTitle: 'List free for 3 months',
     promoUseCode: 'Use code',
     promoDetail: 'at checkout — 20% off your first payment (code SM2026), once per account',
 
@@ -482,12 +482,12 @@ export const SUBMIT_T = {
     draftBody: 'A new account\'s first listing is published free for 3 months. Later listings can wait as drafts until you choose a package from your dashboard.',
 
     closingTitle: 'Ready to let it?',
-    closingBody: 'Your first listing is free for 3 months. After that, packages start at ฿299.',
+    closingBody: 'List free for 3 months. After that, packages start at ฿299.',
 
     promoSub: 'Enter this code at checkout and the discount comes off before you pay. Works on any package, once per account, including when you extend after the free 3 months.',
-    freeFirstTitle: 'First listing free for 3 months',
-    freeFirstSub: 'For newly registered accounts, with no code. The 3 months start when you publish. When they end the listing is paused, and you can extend it with any package.',
-    freeFirstPill: 'First listing free for 3 months',
+    freeFirstTitle: 'List free for 3 months',
+    freeFirstSub: 'For newly registered accounts, with no code. The 3 months start when you publish. After that, from ฿299. When they end the listing is paused, and you can extend it with any package.',
+    freeFirstPill: 'List free for 3 months',
     copyCode: 'Copy code',
     copied: 'Copied',
     useCode: 'use code',

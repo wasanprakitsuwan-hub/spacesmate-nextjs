@@ -7,7 +7,7 @@ export const FAQ_T = {
   th: {
     metaTitle: 'คำถามที่พบบ่อย (FAQ)',
     metaDesc:
-      'คำถามที่พบบ่อยเกี่ยวกับ SpacesMate — แพลตฟอร์มลงประกาศเช่าทั่วไทย ฿299/เดือน รองรับคอนโด อพาร์ทเม้นท์ บ้าน ออฟฟิศ โคเวิร์กกิ้ง บริการบริหารทรัพย์สินรูปแบบ Profit Sharing',
+      'คำถามที่พบบ่อยเกี่ยวกับ SpacesMate — ลงประกาศฟรี 3 เดือน หลังจากนั้น ฿299/เดือน รองรับคอนโด อพาร์ทเม้นท์ บ้าน ออฟฟิศ โคเวิร์กกิ้ง และบริการบริหารทรัพย์สิน',
     ogTitle: 'คำถามที่พบบ่อย | SpacesMate',
     ogDesc: 'ทุกคำตอบเกี่ยวกับแพลตฟอร์มลงประกาศและบริการบริหารทรัพย์สินของ SpacesMate',
 
@@ -27,7 +27,7 @@ export const FAQ_T = {
   en: {
     metaTitle: 'Frequently asked questions',
     metaDesc:
-      'Common questions about SpacesMate — a rental listing platform covering all of Thailand from ฿299/month, for condos, apartments, houses, offices and co-working, plus profit-sharing property management.',
+      'Common questions about SpacesMate — list free for 3 months, then from ฿299/month, for condos, apartments, houses, offices and co-working, plus property management.',
     ogTitle: 'Frequently asked questions | SpacesMate',
     ogDesc: 'Answers about the SpacesMate listing platform and its property management service.',
 

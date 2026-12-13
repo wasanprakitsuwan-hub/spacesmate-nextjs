@@ -1,4 +1,9 @@
 // ─── SpacesMate Property Listings — Static Fallback Data ─────────────────────
+//
+// Demo catalogue, not the live inventory. A slug that is the same room as a
+// listing in the sitemap 308s to that listing (lib/clean-slugs.ts).
+// The ones with no live equivalent stay reachable but noindex, and they do
+// not link to each other.
 
 export interface Property {
   id: number             // Internal listing ID

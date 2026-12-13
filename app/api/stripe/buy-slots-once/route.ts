@@ -6,6 +6,7 @@ import { isOwnerVerified } from '@/lib/email-verify'
 import { requireAuth, isErr } from '@/lib/auth-guard'
 import { promoSessionParams } from '@/lib/stripe-promo'
 import { promoUsedBy, reservePromo } from '@/lib/promo-redemption'
+import { cleanGaClientId } from '@/lib/ga4-server'
 
 /**
  * Buy publishing slots as a one-time payment — PromptPay or card.
@@ -46,7 +47,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { package_id = 'basic', quantity = 1, publish_property_id = null, extend_property_id = null, promotion_code_id = null, method = null } = await req.json()
+    const { package_id = 'basic', quantity = 1, publish_property_id = null, extend_property_id = null, promotion_code_id = null, method = null, ga_client_id = null } = await req.json()
+    const gaClientId = cleanGaClientId(ga_client_id)
 
     const unitPrice = PACKAGE_PRICE_THB[package_id as keyof typeof PACKAGE_PRICE_THB]
     if (!unitPrice || unitPrice <= 0) {
@@ -130,6 +132,7 @@ export async function POST(req: NextRequest) {
       // downstream is that this slot does not renew. The actual instrument is
       // on the PaymentIntent if anyone ever needs it.
       payment_method: 'once',
+      ...(gaClientId ? { ga_client_id: gaClientId } : {}),
     }
 
     // A code typed and checked on /checkout rides in as a discount.

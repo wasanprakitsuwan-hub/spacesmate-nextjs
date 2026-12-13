@@ -10,6 +10,7 @@ import { AMENITY_SECTIONS, DEFAULT_AMENITIES, bySection, fetchAmenities, type Am
 import { DEFAULT_PROPERTY_TYPES, fetchPropertyTypes, type SiteType } from '@/lib/site-config'
 import BuildingAutocomplete from '@/components/listing/BuildingAutocomplete'
 import { createBrowserClient } from '@/lib/supabase'
+import { classifyUploadFailure, trackEvent } from '@/lib/analytics'
 import RichEditor from '@/components/RichEditor'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -992,15 +993,25 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
   const hiddenCount = Math.max(0, images.length - shownCount)
 
   // ── Auth upload (owner-dashboard) ──────────────────────────────────────────
-  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string }> {
+  function uploadFileXHR(fd: globalThis.FormData, token: string, onProgress: (pct: number) => void): Promise<{ url?: string; error?: string; status?: number }> {
     return new Promise(resolve => {
       const xhr = new XMLHttpRequest()
       xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)) }
-      xhr.onload  = () => { try { resolve(JSON.parse(xhr.responseText)) } catch { resolve({ error: 'Parse error' }) } }
-      xhr.onerror = () => resolve({ error: t.connectFailed })
+      xhr.onload = () => {
+        try { resolve({ ...JSON.parse(xhr.responseText), status: xhr.status }) }
+        catch { resolve({ error: 'Parse error', status: xhr.status }) }
+      }
+      xhr.onerror = () => resolve({ error: t.connectFailed, status: 0 })
       xhr.open('POST', '/api/dashboard/upload')
       xhr.setRequestHeader('Authorization', `Bearer ${token}`)
       xhr.send(fd)
+    })
+  }
+
+  function notePhotoFailure(message: string, status?: number) {
+    trackEvent('upload_failed', {
+      reason: classifyUploadFailure(message, status),
+      source: isPublic ? 'public_form' : 'owner_form',
     })
   }
 
@@ -1024,8 +1035,15 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
           const r = await fetch('/api/public-upload', { method: 'POST', body: fd })
           const d = await r.json()
           if (d.url) { added.push(d.url); currentCount++ }
-          else setUploadError(d.error || t.uploadFailed)
-        } catch { setUploadError(t.connectFailed) }
+          else {
+            const msg = d.error || t.uploadFailed
+            setUploadError(msg)
+            notePhotoFailure(msg, r.status)
+          }
+        } catch {
+          setUploadError(t.connectFailed)
+          notePhotoFailure(t.connectFailed, 0)
+        }
         setUploadProgress(Math.round((i + 1) / total * 100))
       }
     } else {
@@ -1043,7 +1061,11 @@ export function ImageUploadZone({ images, onImagesChange, packageType = 'basic',
           setUploadProgress(Math.round((i * 100 + pct) / total))
         })
         if (d.url) { added.push(d.url); currentCount++ }
-        else setUploadError(d.error || t.uploadFailed)
+        else {
+          const msg = d.error || t.uploadFailed
+          setUploadError(msg)
+          notePhotoFailure(msg, d.status)
+        }
       }
     }
 

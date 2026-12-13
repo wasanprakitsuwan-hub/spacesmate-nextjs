@@ -1,4 +1,5 @@
 import { createServerClient } from '@/lib/supabase'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 /**
  * Building pages.
@@ -102,7 +103,7 @@ export async function getBuilding(slug: string): Promise<{ building: Building; l
       .eq('property_name_id', nameRow.id)
       .order('price_from', { ascending: true })
 
-    const rows = (listings ?? []) as BuildingListing[]
+    const rows = ((listings ?? []) as BuildingListing[]).map(l => ({ ...l, slug: publicListingSlug(l.slug) }))
     if (!rows.length) return null    // no live inventory — no page
 
     return {

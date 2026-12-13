@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase'
+import { publicListingSlug } from '@/lib/clean-slugs'
 
 // Force dynamic — never statically cache this route (listings change in real-time)
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,7 @@ export async function GET() {
     if (error) throw error
 
     return NextResponse.json(
-      { listings: data ?? [] },
+      { listings: (data ?? []).map(row => ({ ...row, slug: publicListingSlug(String(row.slug || '')) })) },
       { headers: { 'Cache-Control': 'no-store, must-revalidate' } }
     )
   } catch {
