@@ -21,8 +21,8 @@ export const dynamic = 'force-static'
 export const fetchCache = 'force-cache'
 
 export const metadata: Metadata = {
-  title: 'ลงประกาศให้เช่า ฟรี 3 เดือนแรก',
-  description: 'เจ้าของห้องเช่า คอนโด อพาร์ทเมนท์ ลงประกาศบน SpacesMate บัญชีใหม่ลงประกาศแรกฟรี 3 เดือน ไม่ต้องใช้โค้ด ไม่มีค่าคอมมิชชัน',
+  title: 'ลงประกาศฟรี 3 เดือน',
+  description: 'เจ้าของห้องเช่า คอนโด อพาร์ทเมนท์ ลงประกาศฟรี 3 เดือน ประกาศแรกของบัญชีใหม่ ไม่ต้องใช้โค้ด หลังจากนั้นเริ่มต้น ฿299',
   robots: { index: false, follow: false },
   alternates: { canonical: '/list-your-property' },
 }

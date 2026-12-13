@@ -8,6 +8,7 @@ import { sendNewListingAlert, sendListingConfirmation, sendPaymentConfirmation }
 import { markPromoRedeemed } from '@/lib/promo-redemption'
 import { rentalUnitNumber } from '@/lib/clean-slugs'
 import { allocateListingSlug } from '@/lib/listing-slug-server'
+import { trackListingPublishedServer } from '@/lib/ga4-server'
 
 export async function POST(req: NextRequest) {
   const sig  = req.headers.get('stripe-signature') ?? ''
@@ -206,7 +207,7 @@ async function grantSlotsForSession(
         try {
           const { data: target } = await supabase
             .from('properties')
-            .select('id, landlord_id')
+            .select('id, landlord_id, listing_status')
             .eq('id', extendId)
             .maybeSingle()
           if (target?.landlord_id === userId) {
@@ -215,6 +216,18 @@ async function grantSlotsForSession(
               await syncListingFromSlot(supabase, slot)
               extended = true
               console.log(`[slots] extended ${extendId} to ${slot.expires_at}`)
+              // A live listing that is only being lengthened was already
+              // published. Count it only when this payment is what puts it up.
+              if (target.listing_status !== 'active') {
+                await trackListingPublishedServer({
+                  listingId: extendId,
+                  publishMethod: 'paid',
+                  plan: packageId,
+                  source: 'stripe_extend',
+                  clientId: session.metadata?.ga_client_id,
+                  userId,
+                })
+              }
             }
           } else {
             console.error('[slots] extend_property_id does not belong to buyer — ignored')
@@ -230,7 +243,7 @@ async function grantSlotsForSession(
         try {
           const { data: target } = await supabase
             .from('properties')
-            .select('id, landlord_id')
+            .select('id, landlord_id, listing_status')
             .eq('id', publishId)
             .maybeSingle()
 
@@ -239,6 +252,19 @@ async function grantSlotsForSession(
             if (slot) {
               await syncListingFromSlot(supabase, slot)
               console.log(`[slots] auto-published ${publishId} into slot ${slot.id}`)
+              // The duplicate-session guard above returns before this runs, so
+              // a Stripe retry does not send the hit twice. An already-live
+              // listing (publish pressed twice) is not a new publish either.
+              if (target.listing_status !== 'active') {
+                await trackListingPublishedServer({
+                  listingId: publishId,
+                  publishMethod: 'paid',
+                  plan: slot.package_type || packageId,
+                  source: 'stripe_webhook',
+                  clientId: session.metadata?.ga_client_id,
+                  userId,
+                })
+              }
             }
           } else {
             console.error('[slots] publish_property_id does not belong to buyer — ignored')
@@ -288,6 +314,12 @@ async function handleListingCheckout(
       const expiresAt           = new Date()
       expiresAt.setDate(expiresAt.getDate() + durationDays)
 
+      const { data: beforeRenew } = await supabase
+        .from('properties')
+        .select('listing_status')
+        .eq('id', propertyId)
+        .maybeSingle()
+
       // Reactivate the property
       const { error: propErr } = await supabase
         .from('properties')
@@ -301,6 +333,17 @@ async function handleListingCheckout(
       if (propErr) console.error('[renew] Failed to reactivate property:', propErr)
       else {
         console.log(`Property ${propertyId} reactivated → package=${packageId}`)
+        // Lengthening a listing that is already up is not a new publish.
+        if (beforeRenew && beforeRenew.listing_status !== 'active') {
+          await trackListingPublishedServer({
+            listingId: propertyId,
+            publishMethod: 'paid',
+            plan: packageId,
+            source: 'stripe_renewal',
+            clientId: session.metadata?.ga_client_id,
+            userId: session.metadata?.user_id,
+          })
+        }
 
         // Give the renewed listing a slot too, or extend the one it already has,
         // so every live listing is backed by exactly one slot regardless of which
@@ -474,6 +517,14 @@ async function handleListingCheckout(
           })
 
           const buildingId = await resolveBuildingId(supabase, sub.room_types)
+          // A retried webhook would insert another row. The event is sent only
+          // when this submission had no property yet, so the retry does not
+          // count a second publish.
+          const { data: priorProp } = await supabase
+            .from('properties')
+            .select('id')
+            .eq('source_submission_id', submissionId)
+            .limit(1)
           const { data: createdProp, error: propErr } = await supabase.from('properties').insert({
             slug,
             property_name_id:     buildingId,
@@ -508,6 +559,16 @@ async function handleListingCheckout(
           if (propErr) console.error('[webhook] auto-create property error:', propErr)
           else {
             console.log(`Property auto-created from submission ${submissionId} → landlord=${resolvedUserId} slug=${slug}`)
+            if (createdProp?.id && !(priorProp?.length)) {
+              await trackListingPublishedServer({
+                listingId: createdProp.id,
+                publishMethod: 'paid',
+                plan: packageId,
+                source: 'stripe_submission',
+                clientId: session.metadata?.ga_client_id,
+                userId: resolvedUserId,
+              })
+            }
 
             // The public submit flow pays for a listing and a slot in the same
             // checkout, so record the slot it just bought — occupied by this
@@ -607,11 +668,29 @@ async function handleOtherEvents(
           .eq('stripe_subscription_id', subscriptionId)
           .not('property_id', 'is', null)
         for (const slot of occupied ?? []) {
+          if (!slot.property_id) continue
+          // Only an expired listing is "becoming published" here. A draft is
+          // the checkout path's to count (and checkout.session.completed
+          // usually lands first). An already-active listing is a renewal.
+          const { data: before } = await supabase
+            .from('properties')
+            .select('listing_status')
+            .eq('id', slot.property_id)
+            .maybeSingle()
           await supabase.from('properties').update({
             listing_status: 'active',
             package_type:   slot.package_type,
             expires_at:     slot.expires_at,
           }).eq('id', slot.property_id)
+          if (before?.listing_status === 'expired') {
+            await trackListingPublishedServer({
+              listingId: slot.property_id,
+              publishMethod: 'paid',
+              plan: slot.package_type || packageId,
+              source: 'stripe_renewal',
+              userId: subscription.metadata?.user_id,
+            })
+          }
         }
       }
     } catch (slotErr) {
@@ -633,10 +712,26 @@ async function handleOtherEvents(
       // ── Extend expires_at on the public properties row ─────────────────────
       if (renewedSub?.id) {
         try {
+          const { data: beforeSub } = await supabase
+            .from('properties')
+            .select('id, listing_status')
+            .eq('source_submission_id', renewedSub.id)
+            .maybeSingle()
           await supabase.from('properties')
             .update({ expires_at: expiresAt.toISOString(), listing_status: 'active' })
             .eq('source_submission_id', renewedSub.id)
           console.log(`properties.expires_at extended for submission ${renewedSub.id}`)
+          // The slot loop above already counted a listing it brought back from
+          // expired. This covers a legacy submission row that has no slot.
+          if (beforeSub?.id && beforeSub.listing_status === 'expired') {
+            await trackListingPublishedServer({
+              listingId: beforeSub.id,
+              publishMethod: 'paid',
+              plan: renewedSub.package_type ?? packageId,
+              source: 'stripe_renewal',
+              userId: subscription.metadata?.user_id,
+            })
+          }
         } catch (propErr) {
           console.error('[renewal] properties update error (non-fatal):', propErr)
         }

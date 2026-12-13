@@ -68,6 +68,14 @@ const nextConfig = {
         { source: `/area/${from}`, destination: to, permanent: true },
         { source: `/en/area/${from}`, destination: `/en${to}`, permanent: true },
       ]),
+      // บางขุนนนท์ is a neighborhood, not a district. The area page lives at the
+      // usual slug; the bare name redirects there so an old or typed URL resolves.
+      { source: '/area/บางขุนนนท์', destination: '/area/ห้องเช่า-บางขุนนนท์', permanent: true },
+      { source: '/en/area/บางขุนนนท์', destination: '/en/area/ห้องเช่า-บางขุนนนท์', permanent: true },
+      // The three broken listing paths (-71-mr4d43l2, --mr4cgxgy, the stripped
+      // Metro slug) are not listed here. lib/listing-slug-server.ts 308s them
+      // straight to the clean slug. A config redirect to the coded slug would
+      // add a second hop.
     ]
   },
 }

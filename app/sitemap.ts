@@ -75,8 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // ── Rent-near-a-place pages, Thai and English ───────────────────────────
-  // Station and landmark pages, all types and per type. Only those with
-  // INDEX_MIN or more listings: the rest carry robots:noindex until they have
+  // Station and landmark pages, all types and per type. Only those with at
+  // least one active listing: the rest carry robots:noindex until they have
   // stock, and this list regenerates hourly, so a page joins by itself. The 16
   // hand-written /area pages were folded into these and now 301 here.
   const rentPages: MetadataRoute.Sitemap = (await listRentPages())
@@ -95,7 +95,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── District pages, Thai and English ───────────────────────────────────
   // One all-types page per district (/area/ห้องเช่า-<district>) plus one per
   // (district, type), the pages that compete for "เช่าคอนโด บางนา" style queries.
-  // Same rule as the rent pages: only those with INDEX_MIN or more listings.
+  // Same rule as the rent pages: only those with at least one active listing.
   const districtPages: MetadataRoute.Sitemap = (await listDistrictPages())
     .filter(d => d.indexable)
     .flatMap(d => {

@@ -12,7 +12,69 @@ import { LANDMARKS, type Landmark } from '@/lib/landmarks'
 export type Locale = 'th' | 'en'
 
 export const RADIUS_KM = 2
+/**
+ * Median rent on the owner guide still ignores a station with only one or two
+ * rooms, so a single listing cannot set the number. Indexing does not use this.
+ * A landing page is indexed from its own listing count — see isLandingIndexable.
+ */
 export const INDEX_MIN = 3
+
+/**
+ * Index an area or rent page when it has at least one active listing.
+ * A page with none stays noindex. The sitemap reads the same flag.
+ * A per-page noindex tick in the dashboard still wins over the count.
+ */
+export function isLandingIndexable(count: number, forcedNoindex?: boolean | null): boolean {
+  return count >= 1 && forcedNoindex !== true
+}
+
+/**
+ * Apartment landing pages lead with อพาร์ทเม้นท์. The shared template is one
+ * string for every property type, so it cannot do that for apartments only
+ * (the district template starts with เช่า). A per-page title still wins.
+ */
+export function apartmentLandingCopy(
+  locale: Locale,
+  place: string,
+  mode: 'area' | 'near',
+  count: number,
+  priceFrom: number | null,
+): { title: string; description: string; intro: string } {
+  const price = priceFrom ? priceFrom.toLocaleString('en-US') : ''
+  if (locale === 'en') {
+    const title = mode === 'near' ? `Apartments near ${place}` : `Apartments in ${place}`
+    const where = mode === 'near' ? `near ${place}` : `in ${place}`
+    if (!count) {
+      return {
+        title,
+        description: `Apartments ${where} on SpacesMate. Contact owners directly.`,
+        intro: `No apartments are listed ${where} yet. Try a nearby area below.`,
+      }
+    }
+    const priceBit = price ? `, from ฿${price}/month` : ''
+    return {
+      title,
+      description: `Apartments ${where}: ${count} listing${count === 1 ? '' : 's'}${priceBit}. Compare photos and prices, and contact owners directly on SpacesMate.`,
+      intro: `Apartments ${where}${priceBit}. Contact owners directly.`,
+    }
+  }
+  const title = mode === 'near' ? `อพาร์ทเม้นท์ใกล้ ${place}` : `อพาร์ทเม้นท์ย่าน${place}`
+  const where = mode === 'near' ? `ใกล้ ${place}` : `ย่าน${place}`
+  if (!count) {
+    return {
+      title,
+      description: `อพาร์ทเม้นท์${where} ที่ SpacesMate ติดต่อเจ้าของโดยตรง`,
+      intro: `ยังไม่มีอพาร์ทเม้นท์${where} ลองดูทำเลใกล้เคียงด้านล่าง`,
+    }
+  }
+  const priceBit = price ? ` ราคาเริ่มต้น ฿${price}/เดือน` : ''
+  const radiusBit = mode === 'near' ? ` ในระยะ ${RADIUS_KM} กม.` : ''
+  return {
+    title,
+    description: `อพาร์ทเม้นท์${where}${radiusBit} รวม ${count} ประกาศ${priceBit} ดูรูป ราคา และติดต่อเจ้าของโดยตรงที่ SpacesMate`,
+    intro: `อพาร์ทเม้นท์${where}${radiusBit} ${count} ประกาศ${priceBit} ทุกประกาศติดต่อเจ้าของได้โดยตรง`,
+  }
+}
 
 /** Stored property_type values, in the order the type links are shown. */
 export const RENT_TYPES = ['condo', 'apartment', 'house', 'office', 'coworking'] as const

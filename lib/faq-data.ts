@@ -43,7 +43,7 @@ const TH: Category[] = [
     faqs: [
       {
         q: 'SpacesMate คืออะไร?',
-        a: 'SpacesMate (บริษัท เสปซเวิร์คส จำกัด) คือแพลตฟอร์มอสังหาริมทรัพย์ Asset-Light ในประเทศไทย ให้บริการ 2 รูปแบบ — (1) แพลตฟอร์มลงประกาศเช่าสำหรับเจ้าของทรัพย์ เริ่มต้น ฿299/เดือน และ (2) บริการบริหารจัดการทรัพย์สินแบบครบวงจร (Full Property Management) สำหรับเจ้าของอพาร์ทเม้นท์และคอนโดที่ต้องการมืออาชีพดูแลแทน',
+        a: 'SpacesMate (บริษัท เสปซเวิร์คส จำกัด) คือแพลตฟอร์มอสังหาริมทรัพย์ Asset-Light ในประเทศไทย ให้บริการ 2 รูปแบบ — (1) แพลตฟอร์มลงประกาศเช่าสำหรับเจ้าของทรัพย์ ลงประกาศฟรี 3 เดือน (ประกาศแรกของบัญชีใหม่) หลังจากนั้นเริ่มต้น ฿299/เดือน และ (2) บริการบริหารจัดการทรัพย์สินแบบครบวงจร (Full Property Management) สำหรับเจ้าของอพาร์ทเม้นท์และคอนโดที่ต้องการมืออาชีพดูแลแทน',
       },
       {
         q: 'SpacesMate ต่างจากเว็บประกาศอสังหาริมทรัพย์ทั่วไปอย่างไร?',
@@ -185,7 +185,7 @@ const EN: Category[] = [
     faqs: [
       {
         q: 'What is SpacesMate?',
-        a: 'SpacesMate (Space Works Co., Ltd.) is an asset-light property platform in Thailand offering two services — (1) a rental listing platform for property owners, from ฿299/month, and (2) full property management for apartment and condominium owners who want professionals to run it for them.',
+        a: 'SpacesMate (Space Works Co., Ltd.) is an asset-light property platform in Thailand offering two services — (1) a rental listing platform for property owners, list free for 3 months on the first listing of a new account, then from ฿299/month, and (2) full property management for apartment and condominium owners who want professionals to run it for them.',
       },
       {
         q: 'How is SpacesMate different from other property listing sites?',
