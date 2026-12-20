@@ -47,6 +47,7 @@ const EN_STATIC = new Set([
   '/claim',
   '/owner-dashboard',
   '/owner-dashboard/profile',
+  '/owner-dashboard/payments',
   '/privacy',
   '/terms',
 ])
