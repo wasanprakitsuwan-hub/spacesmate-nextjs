@@ -41,7 +41,7 @@ export const LEGAL_T = {
     // 2568 BE is 2025 CE — a year before Space Works Co., Ltd. was incorporated
     // on 6 January 2026 (2569 BE). Corrected; the registration number 0105569001611
     // carries 569 and confirms the year.
-    termsEffective: 'มีผลบังคับใช้ตั้งแต่ 6 มกราคม 2569 | อัปเดตล่าสุด 29 พฤศจิกายน 2569',
+    termsEffective: 'มีผลบังคับใช้ตั้งแต่ 6 มกราคม 2569 | อัปเดตล่าสุด 30 ธันวาคม 2569',
     termsIntroA: 'โปรดอ่านเงื่อนไขการใช้งานนี้อย่างละเอียดก่อนใช้บริการ spacesmate.com หากคุณมีคำถาม กรุณาติดต่อ ',
     privacyIntro1a: 'บริษัท เสปซเวิร์คส จำกัด (',
     privacyIntro1b: ') ทะเบียนเลขที่ 0105569001611 ซึ่งดำเนินธุรกิจในนาม ',
@@ -67,7 +67,7 @@ export const LEGAL_T = {
     termsHeading: 'Terms of use',
     home: 'Home',
     privacyEffective: 'In effect from 10 August 2026 | last updated 26 November 2026',
-    termsEffective: 'In effect from 6 January 2026 | last updated 29 November 2026',
+    termsEffective: 'In effect from 6 January 2026 | last updated 30 December 2026',
     termsIntroA: 'Please read these terms carefully before using spacesmate.com. If you have any questions, contact ',
     privacyIntro1a: 'Space Works Co., Ltd. (',
     privacyIntro1b: '), registration no. 0105569001611, trading as ',
@@ -96,13 +96,13 @@ export const LEGAL_T = {
  */
 const GOVERNING_LANGUAGE: Record<Locale, LegalSection> = {
   th: {
-    title: '11. ภาษาของเอกสาร',
+    title: 'ภาษาของเอกสาร',
     content: `เอกสารฉบับนี้จัดทำขึ้นเป็นภาษาไทยและภาษาอังกฤษ
 
 ในกรณีที่ข้อความสองฉบับไม่สอดคล้องกัน ให้ถือฉบับภาษาไทยเป็นฉบับที่มีผลบังคับใช้ ฉบับภาษาอังกฤษจัดทำขึ้นเพื่ออำนวยความสะดวกในการทำความเข้าใจเท่านั้น`,
   },
   en: {
-    title: '11. Language of this document',
+    title: 'Language of this document',
     content: `This document is published in Thai and in English.
 
 If the two versions are inconsistent in any respect, the Thai version governs. The English version is provided for ease of understanding only.`,
@@ -432,7 +432,28 @@ SpacesMate สงวนสิทธิ์ลบหรือระงับเน
 เนื้อหาที่คุณลงบนแพลตฟอร์ม คุณยังคงเป็นเจ้าของ แต่ให้สิทธิ์ SpacesMate ใช้เพื่อการให้บริการ`,
   },
   {
-    title: '7. ข้อจำกัดความรับผิดชอบ',
+    title: '7. การใช้ข้อมูลบนเว็บไซต์และการห้ามดึงข้อมูล',
+    content: `ข้อมูลประกาศ รูปภาพ ราคา รายละเอียดห้องพัก ข้อมูลติดต่อ บทความ และฐานข้อมูลบนเว็บไซต์ SpacesMate จัดทำและรวบรวมขึ้นด้วยการลงทุนของบริษัทฯ และเจ้าของทรัพย์สิน เพื่อให้ผู้สนใจเช่าใช้ค้นหาที่พักเพื่อการส่วนตัวเท่านั้น
+
+ห้ามมิให้ผู้ใด:
+• ใช้โปรแกรม บอท สคริปต์ crawler scraper หรือเครื่องมืออัตโนมัติใด ๆ เพื่อเข้าถึง คัดลอก ดึง หรือรวบรวมข้อมูลจากเว็บไซต์ โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากบริษัทฯ
+• นำข้อมูลประกาศ รูปภาพ หรือเนื้อหาจากเว็บไซต์ไปเผยแพร่ซ้ำ ลงประกาศ หรือโพสต์บนเว็บไซต์ แอปพลิเคชัน แพลตฟอร์ม หรือกลุ่มโซเชียลมีเดียอื่น ไม่ว่าทั้งหมดหรือบางส่วน
+• นำข้อมูลไปสร้างฐานข้อมูล รายชื่อ หรือบริการที่แข่งขันหรือทดแทนบริการของ SpacesMate
+• นำข้อมูลติดต่อของเจ้าของทรัพย์สิน (เช่น ชื่อ เบอร์โทรศัพท์ LINE ID อีเมล) ไปใช้เพื่อวัตถุประสงค์อื่นนอกจากการสอบถามหรือเช่าทรัพย์สินนั้น เช่น การตลาด การเสนอขายสินค้าหรือบริการ การส่งข้อความรบกวน หรือการขายหรือเปิดเผยต่อบุคคลอื่น
+• หลบเลี่ยง ปิดกั้น หรือรบกวนมาตรการป้องกันของเว็บไซต์ เช่น การจำกัดจำนวนการเข้าถึง การยืนยันตัวตน หรือการซ่อนข้อมูลติดต่อ
+
+ข้อยกเว้น:
+• การแชร์ลิงก์ประกาศหรือบทความของ SpacesMate เพื่อแนะนำผู้อื่น ทำได้โดยไม่ต้องขออนุญาต
+• เครื่องมือค้นหาและผู้ช่วย AI ที่ปฏิบัติตามไฟล์ robots.txt ของเว็บไซต์ สามารถจัดทำดัชนีและแสดงข้อมูลโดยอ้างอิงและลิงก์กลับมายัง spacesmate.com ได้
+
+เจ้าของทรัพย์สินที่ลงประกาศกับ SpacesMate ตกลงให้บริษัทฯ มีสิทธิ์ดำเนินการแทนในการแจ้งลบหรือดำเนินการทางกฎหมาย เมื่อพบว่าเนื้อหาประกาศของตนถูกคัดลอกไปใช้โดยไม่ได้รับอนุญาต
+
+ผู้ที่ต้องการใช้ข้อมูลเพื่อการพาณิชย์ การวิจัย หรือเชื่อมต่อระบบ กรุณาติดต่อ support@spacesmate.com เพื่อขออนุญาตเป็นลายลักษณ์อักษร
+
+หากฝ่าฝืน บริษัทฯ สงวนสิทธิ์ระงับการเข้าถึง ปิดกั้นหมายเลข IP ยกเลิกบัญชี ลบเนื้อหา และดำเนินคดีตามกฎหมาย รวมถึงพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 และพระราชบัญญัติว่าด้วยการกระทำความผิดเกี่ยวกับคอมพิวเตอร์ พ.ศ. 2550 และที่แก้ไขเพิ่มเติม พร้อมเรียกร้องค่าเสียหายที่เกิดขึ้น`,
+  },
+  {
+    title: '8. ข้อจำกัดความรับผิดชอบ',
     content: `SpacesMate ให้บริการ "ตามสภาพ" และไม่รับประกัน:
 
 • ความต่อเนื่องหรือปราศจากข้อผิดพลาดของบริการ
@@ -442,7 +463,7 @@ SpacesMate สงวนสิทธิ์ลบหรือระงับเน
 SpacesMate ไม่รับผิดชอบต่อความเสียหายทางอ้อม รวมถึงการสูญเสียรายได้หรือโอกาสทางธุรกิจ`,
   },
   {
-    title: '8. การยกเลิกบัญชี',
+    title: '9. การยกเลิกบัญชี',
     content: `คุณสามารถยกเลิกบัญชีได้ตลอดเวลาโดยติดต่อ support@spacesmate.com SpacesMate สงวนสิทธิ์ระงับหรือยกเลิกบัญชีที่ฝ่าฝืนเงื่อนไขการใช้งาน
 
 เมื่อบัญชีถูกยกเลิก:
@@ -451,11 +472,11 @@ SpacesMate ไม่รับผิดชอบต่อความเสีย
 • ไม่มีการคืนเงินสำหรับแพ็กเกจที่ยังเหลืออยู่`,
   },
   {
-    title: '9. กฎหมายที่ใช้บังคับ',
+    title: '10. กฎหมายที่ใช้บังคับ',
     content: `เงื่อนไขการใช้งานนี้อยู่ภายใต้กฎหมายไทย ข้อพิพาทใดๆ จะถูกพิจารณาโดยศาลที่มีเขตอำนาจในกรุงเทพมหานคร ประเทศไทย`,
   },
   {
-    title: '10. ติดต่อเรา',
+    title: '11. ติดต่อเรา',
     content: `หากมีคำถามเกี่ยวกับเงื่อนไขการใช้งาน:
 
 บริษัท เสปซเวิร์คส จำกัด (Space Works Co., Ltd.)
@@ -532,7 +553,28 @@ SpacesMate reserves the right to remove or suspend infringing content without pr
 Content you post on the platform remains yours, but you grant SpacesMate the right to use it in providing the service.`,
   },
   {
-    title: '7. Limitation of liability',
+    title: '7. Use of website data and no scraping',
+    content: `The listings, photos, prices, room details, contact information, articles and databases on the SpacesMate website are created and compiled through the investment of Space Works Co., Ltd. and property owners, and are provided only for prospective tenants to search for accommodation for personal use.
+
+No one may:
+• Use any program, bot, script, crawler, scraper or other automated tool to access, copy, extract or collect data from the website without prior written permission from the Company.
+• Republish, repost or list any listing data, photos or content from the website, in whole or in part, on any other website, application, platform or social media group.
+• Use the data to build a database, list or service that competes with or substitutes for SpacesMate.
+• Use property owners' contact details (such as names, phone numbers, LINE IDs or email addresses) for any purpose other than enquiring about or renting that property, including marketing, selling products or services, sending unsolicited messages, or selling or disclosing them to others.
+• Circumvent, disable or interfere with the website's protective measures, such as rate limits, verification or hidden contact details.
+
+Exceptions:
+• Sharing links to SpacesMate listings or articles to recommend them to others is permitted without permission.
+• Search engines and AI assistants that comply with the website's robots.txt may index and display information with attribution and a link back to spacesmate.com.
+
+Property owners who list with SpacesMate authorise the Company to act on their behalf in requesting removal or taking legal action when their listing content is copied without permission.
+
+Anyone wishing to use the data for commercial purposes, research or system integration must contact support@spacesmate.com for written permission.
+
+In case of violation, the Company reserves the right to suspend access, block IP addresses, terminate accounts, remove content and take legal action, including under the Copyright Act B.E. 2537 (1994), the Personal Data Protection Act B.E. 2562 (2019) and the Computer-Related Crime Act B.E. 2550 (2007) as amended, and to claim damages.`,
+  },
+  {
+    title: '8. Limitation of liability',
     content: `SpacesMate provides the service "as is" and does not warrant:
 
 • That the service will be uninterrupted or error-free
@@ -542,7 +584,7 @@ Content you post on the platform remains yours, but you grant SpacesMate the rig
 SpacesMate is not liable for indirect loss, including loss of revenue or business opportunity.`,
   },
   {
-    title: '8. Closing an account',
+    title: '9. Closing an account',
     content: `You may close your account at any time by contacting support@spacesmate.com. SpacesMate reserves the right to suspend or close an account that breaches these terms.
 
 When an account is closed:
@@ -551,11 +593,11 @@ When an account is closed:
 • No refund is given for any remaining package period`,
   },
   {
-    title: '9. Governing law',
+    title: '10. Governing law',
     content: `These terms are governed by Thai law. Any dispute will be heard by a court of competent jurisdiction in Bangkok, Thailand.`,
   },
   {
-    title: '10. Contact us',
+    title: '11. Contact us',
     content: `If you have questions about these terms:
 
 Space Works Co., Ltd. (บริษัท เสปซเวิร์คส จำกัด)
@@ -565,10 +607,20 @@ Address: Summer Hill (unit 3026), 1106 Sukhumvit Road, Phra Khanong, Khlong Toei
   },
 ]
 
+/**
+ * The governing-language clause is always the last section, numbered one past
+ * the document's own sections (privacy has 10, terms has 11), so adding a
+ * section to either document never leaves two sections with the same number.
+ */
+function withGoverningLanguage(sections: LegalSection[], locale: Locale): LegalSection[] {
+  const clause = GOVERNING_LANGUAGE[locale]
+  return [...sections, { ...clause, title: `${sections.length + 1}. ${clause.title}` }]
+}
+
 export function privacySections(locale: Locale): LegalSection[] {
-  return [...(locale === 'en' ? PRIVACY_EN : PRIVACY_TH), GOVERNING_LANGUAGE[locale]]
+  return withGoverningLanguage(locale === 'en' ? PRIVACY_EN : PRIVACY_TH, locale)
 }
 
 export function termsSections(locale: Locale): LegalSection[] {
-  return [...(locale === 'en' ? TERMS_EN : TERMS_TH), GOVERNING_LANGUAGE[locale]]
+  return withGoverningLanguage(locale === 'en' ? TERMS_EN : TERMS_TH, locale)
 }
